@@ -1,0 +1,77 @@
+# CodeRunner
+
+An offline, phone-first timing and documentation aid for adult in-hospital cardiac arrest.
+
+**Live app:** https://dradityaaiims-cloud.github.io/coderunner/
+
+> ## ⚠ Not clinically reviewed — do not rely on it in patient care
+> The clinical configuration has not been formally signed off and the app has not been validated on real devices.
+
+## Disclaimer
+
+Timing and documentation aid only. It does not replace clinical judgment, institutional protocols, or current
+American Heart Association (AHA) guidelines. It is not a medical device.
+
+CodeRunner is an independent project. It is **not affiliated with, endorsed by, or sponsored by the American Heart
+Association**. "American Heart Association", "AHA" and related marks belong to their owner and are used only to
+identify the guidelines referenced. The code, wording, icon and layout are original.
+
+## Features
+
+- Code timers, 2-minute CPR cycle, epinephrine timer, alerts, metronome, compression fraction
+- Algorithm-driven prompts, one-tap logging, undo and time correction, dose warnings
+- H's and T's and post-ROSC checklists
+- Editable code report with PDF export
+- Works offline once opened. No backend, no accounts; the record stays on the device
+
+Do not enter patient identifiers.
+
+## Install on a phone
+
+- **iPhone:** open the live app in Safari → Share → **Add to Home Screen**.
+- **Android:** open it in Chrome → menu → **Install app**.
+
+Open it once while online, then check that it starts in airplane mode.
+
+## Auditing the clinical configuration
+
+Every clinical rule is in [`src/config/acls.ts`](src/config/acls.ts). How each source was read, and what was not
+found, is in [`docs/research.md`](docs/research.md).
+
+Each rule has a `source`, a location (`at`), sometimes a `quote`, and a `status`:
+
+| status | meaning |
+|---|---|
+| `official` | read in a file served by an AHA domain |
+| `mirror` | read in a third-party copy of a guideline PDF — check against the DOI |
+| `snippet` | seen only as a search excerpt — check against the DOI |
+| `derived` | our reading of the algorithm drawing |
+| `institutional` | local protocol choice (for example the preset shock energy) |
+| `unverified` | no source found, or an app design default |
+
+To audit:
+1. Open each source URL and compare every value, then change `status` as appropriate.
+2. Replace the local protocol values (`institutional`) with your institution's.
+3. Set `GUIDELINE.reviewedBy` and `GUIDELINE.reviewedOn`. Until both reflect a real review, leave them `null`.
+4. Run `npm test` and `npm run build`. The tests encode the algorithm paths, so a deliberate rule change needs a matching test change.
+
+The app lists every non-`official` rule under **Settings**.
+
+## Development
+
+```bash
+npm ci
+npm run dev     # local server
+npm test        # unit tests
+npm run build   # type check and production build
+```
+
+Pushing to `main` runs the tests and deploys to GitHub Pages.
+
+## Not yet built
+
+Text/CSV export, saved code history, debrief view, practice mode, end-to-end test, accessibility and Lighthouse checks.
+
+## License
+
+[MIT](LICENSE). The licence covers this project's code, not any AHA material.

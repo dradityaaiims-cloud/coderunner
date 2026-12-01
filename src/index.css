@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+:root { color-scheme: dark; }
+body { @apply bg-zinc-950 text-zinc-50 antialiased; touch-action: manipulation; }
+
+/* min-h-12 = 48px tap target. Declared as utilities so size and colour classes can override them. */
+@utility btn { @apply min-h-12 rounded-xl bg-zinc-800 px-3 py-2 text-base font-semibold select-none active:brightness-125 disabled:opacity-40; }
+@utility btn-main { @apply min-h-16 rounded-xl bg-zinc-800 px-3 py-2 text-xl font-semibold select-none active:brightness-125 disabled:opacity-40; }
