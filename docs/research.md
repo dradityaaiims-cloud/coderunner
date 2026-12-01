@@ -157,9 +157,8 @@ Only CodeTick looks free without a paid tier: ACLS Assist charges for full repor
 
 ## 5b. Reference algorithms
 
-On 2026-12-01 the physician supplied twelve 2025 AHA algorithm charts as images. `src/config/algorithms.ts` summarises them
-in original wording. The images are not stored in this repository. The adult arrest and post-arrest charts supplied match
-the files read in section 0. 
+On 2026-12-01 the physician supplied twelve 2025 AHA algorithm charts as images. The Algorithms tab shows the user's own
+copies, stored on their device; the images are not in this repository.
 
 ## 6. Physician decisions (2026-12-01)
 

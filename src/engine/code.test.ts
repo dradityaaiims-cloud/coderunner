@@ -139,6 +139,27 @@ describe('timers', () => {
   })
 })
 
+describe('epinephrine timer after the code stops', () => {
+  const since = (log: Ev[], s: number) => status(log, at(s)).epi.sinceMs
+
+  it('freezes at termination', () => {
+    expect(since(code([5, asys], [10, epi], [100, { type: 'terminate' }]), 900)).toBe(90_000)
+  })
+
+  it('freezes at ROSC, and still does if the code is then closed', () => {
+    expect(since(code([10, epi], [70, rosc]), 900)).toBe(60_000)
+    expect(since(code([10, epi], [70, rosc], [500, { type: 'terminate' }]), 900)).toBe(60_000)
+  })
+
+  it('runs again from the last dose after re-arrest', () => {
+    expect(since(code([10, epi], [70, rosc], [200, { type: 'rearrest' }]), 250)).toBe(240_000)
+  })
+
+  it('never goes negative for a dose logged after the stop', () => {
+    expect(since(code([100, { type: 'terminate' }], [120, epi]), 900)).toBe(0)
+  })
+})
+
 describe('prompts', () => {
   const main = (log: Ev[], s: number) => status(log, at(s)).prompt
   const extra = (log: Ev[], s: number) => status(log, at(s)).alerts.join(' | ')

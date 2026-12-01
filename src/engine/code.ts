@@ -200,7 +200,8 @@ export function status(log: Ev[], now: number) {
       : remainingMs <= TIMING.cycleAmberRemainingSec.value * 1000 ? 'soon' : 'ok',
   }
 
-  const sinceMs = s.lastEpiT === null ? null : now - s.lastEpiT
+  // Stops with the code: at ROSC or termination, and runs again after re-arrest.
+  const sinceMs = s.lastEpiT === null ? null : Math.max(0, (s.roscT ?? s.endT ?? now) - s.lastEpiT)
   const epiLevel: 'off' | 'wait' | 'ok' | 'due' | 'overdue' =
     s.status !== 'arrest' ? 'off'
     : sinceMs === null ? (s.epiIndicated ? 'due' : 'wait')

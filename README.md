@@ -21,7 +21,7 @@ identify the guidelines referenced. The code, wording, icon and layout are origi
 - Code timers, 2-minute CPR cycle, epinephrine timer, alerts, metronome, compression fraction
 - Algorithm-driven prompts, one-tap logging, undo and time correction, dose warnings
 - H's and T's and post-ROSC checklists
-- Algorithms tab: the live arrest chart plus twelve grouped reference summaries, with the CPR and epinephrine timers kept in view. You can attach your own picture of each chart; it stays on your device
+- Algorithms tab: the arrest chart picture with the current box number (a built-in highlighted diagram until you add the picture), plus twelve grouped chart slots, with the CPR and epinephrine timers kept in view. Add your own picture of each chart (or all at once, with files named after the app's titles); pictures stay on your device
 - Editable code report with PDF export
 - Works offline once opened. No backend, no accounts; the record stays on the device
 
@@ -56,13 +56,15 @@ To audit:
 3. Set `GUIDELINE.reviewedBy` and `GUIDELINE.reviewedOn`. Until both reflect a real review, leave them `null`.
 4. Run `npm test` and `npm run build`. The tests encode the algorithm paths, so a deliberate rule change needs a matching test change.
 
-Under **Settings** the app lists the values with no printed source (and, while no review is recorded, `mirror` and `snippet` rules too).
+The app does not list rule statuses on screen; read them in the config file.
 
 ### Reference algorithms
 
-[`src/config/algorithms.ts`](src/config/algorithms.ts) holds CodeRunner's own summaries of twelve 2025 AHA charts. They are not
-AHA material: compare each entry with the chart named in its `chart` field.
-AHA artwork is not included in this repository; do not commit it without written permission.
+[`src/config/algorithms.ts`](src/config/algorithms.ts) lists the twelve charts on the Algorithms tab. AHA artwork is not included
+in this repository; do not commit it without written permission.
+
+For a local copy only, put chart pictures in `private-charts/` (git-ignored), each named after its title in the app. They are
+built into that copy. `npm run phone` builds it and serves it to your local network.
 
 ## Development
 

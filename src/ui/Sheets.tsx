@@ -138,24 +138,6 @@ export function AlgorithmChart({ current }: { current: config.BoxId | null }) {
   )
 }
 
-/** Every config rule that was not read in an AHA-hosted file. */
-function unverifiedRules() {
-  const out: { path: string; status: string; value: string }[] = []
-  const walk = (o: unknown, path: string) => {
-    if (!o || typeof o !== 'object') return
-    const r = o as { status?: string; source?: string; value?: unknown }
-    if (r.status && r.source) {
-      // Once the physician has attested to the sources, only values with no printed source remain listed.
-      const sourceConfirmed = GUIDELINE.reviewedOn && (r.status === 'mirror' || r.status === 'snippet')
-      if (r.status !== 'official' && !sourceConfirmed) out.push({ path, status: r.status, value: typeof r.value === 'string' ? r.value : JSON.stringify(r.value) })
-      return
-    }
-    for (const [k, v] of Object.entries(o)) walk(v, path ? `${path}.${k}` : k)
-  }
-  walk({ ...config }, '')
-  return out
-}
-
 export function SettingsSheet({ bpm, onBpm, onClose }: { bpm: number; onBpm: (n: number) => void; onClose: () => void }) {
   return (
     <Sheet title="Settings and sources" onClose={onClose}>
@@ -166,12 +148,6 @@ export function SettingsSheet({ bpm, onBpm, onClose }: { bpm: number; onBpm: (n:
         <input type="range" className="h-12 w-full" min={CPR.rateMin.value} max={CPR.rateMax.value} value={bpm} onChange={e => onBpm(Number(e.target.value))} />
       </label>
       <p className="text-sm text-zinc-400">Sound follows the phone’s volume and silent settings. iPhone browsers do not vibrate.</p>
-      <h3 className="font-bold">Local choices and app defaults (no printed source)</h3>
-      <ul className="space-y-1 text-sm">
-        {unverifiedRules().map(r => (
-          <li key={r.path} className="rounded-lg bg-zinc-900 p-2"><b className="uppercase text-amber-300">⚠ {r.status === 'institutional' ? 'local protocol' : r.status === 'unverified' ? 'unverified' : `unverified (${r.status})`}</b> {r.path}: {r.value}</li>
-        ))}
-      </ul>
       <h3 className="font-bold">Sources</h3>
       <ul className="space-y-1 text-sm">
         {Object.values(SOURCES).filter(s => s.url).map(s => (

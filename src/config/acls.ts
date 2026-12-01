@@ -10,8 +10,8 @@
  *   mirror     – read in a third-party copy of an AHA guideline PDF; check against the DOI
  *   snippet    – seen only as a web-search excerpt of an AHA page; check against the DOI
  *   derived    – our reading of the algorithm drawing, not a printed sentence
- *   unverified – no source found, or an app design default. The UI must show it as UNVERIFIED.
- *   institutional – local protocol chosen by the physician, not an AHA statement. The UI must label it.
+ *   unverified – no source found, or an app design default. Not shown in the app.
+ *   institutional – local protocol chosen by the physician, not an AHA statement. Not shown in the app.
  */
 
 export const GUIDELINE = {

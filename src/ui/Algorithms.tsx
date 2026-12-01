@@ -1,11 +1,18 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { BoxId } from '../config/acls'
-import { ALGORITHM_GROUPS, ALGORITHMS_URL, REFERENCE_ALGORITHMS, type ReferenceAlgorithm } from '../config/algorithms'
+import { ALGORITHM_GROUPS, matchChart, REFERENCE_ALGORITHMS, type ReferenceAlgorithm } from '../config/algorithms'
 import { deleteImage, loadImage, saveImage } from './images'
 import { AlgorithmChart, Sheet } from './Sheets'
 
-/** The user's own copy of the official chart, stored on this device. Tap the picture to zoom. */
-function MyChart({ algorithm }: { algorithm: ReferenceAlgorithm }) {
+// Charts in private-charts/ are built into local copies only: the folder is git-ignored, so the public build has none.
+const BUILT_IN = new Map(Object.entries(import.meta.glob<string>('../../private-charts/*.{jpg,jpeg,png}', { eager: true, query: '?url', import: 'default' }))
+  .flatMap(([path, url]) => {
+    const match = matchChart(path.split('/').at(-1)!)
+    return match ? [[match.id, url] as const] : []
+  }))
+
+/** The chart picture: the user's own copy from this device, else the built-in one. Tap to zoom. */
+function MyChart({ algorithm, fallback }: { algorithm: ReferenceAlgorithm; fallback?: ReactNode }) {
   const [url, setUrl] = useState<string | null>(null)
   const [zoom, setZoom] = useState(false)
   const [version, setVersion] = useState(0)
@@ -24,9 +31,11 @@ function MyChart({ algorithm }: { algorithm: ReferenceAlgorithm }) {
     .then(() => { setError(''); setVersion(v => v + 1) })
     .catch(() => setError('The picture could not be saved. Storage may be full or private browsing is on.'))
 
+  const shown = url ?? BUILT_IN.get(algorithm.id)
+
   const picker = (
     <label className="btn flex cursor-pointer items-center justify-center text-center focus-within:ring-2 focus-within:ring-sky-400">
-      {url ? 'Replace picture' : '+ Add my copy of this chart'}
+      {shown ? 'Replace picture' : '+ Add picture of this chart'}
       <input type="file" accept="image/*" className="sr-only" onChange={e => {
         const file = e.target.files?.[0]
         e.target.value = ''
@@ -38,43 +47,60 @@ function MyChart({ algorithm }: { algorithm: ReferenceAlgorithm }) {
   return (
     <section className="space-y-2 rounded-xl border border-zinc-700 p-2">
       {error && <p role="alert" className="rounded-lg bg-red-700 p-2 font-bold">‼ {error}</p>}
-      {url ? (
+      {shown ? (
         <>
           <div className="overflow-auto rounded-lg bg-white">
             <button className="block w-full" aria-pressed={zoom} aria-label={zoom ? 'Zoom out' : 'Zoom in'} onClick={() => setZoom(!zoom)}>
-              <img src={url} alt={`Your saved copy: ${algorithm.chart}`} className={zoom ? 'w-[250%] max-w-none' : 'w-full'} />
+              <img src={shown} alt={algorithm.chart} className={zoom ? 'w-[250%] max-w-none' : 'w-full'} />
             </button>
           </div>
-          <p className="text-sm text-zinc-400">Tap the chart to zoom {zoom ? 'out' : 'in'}.</p>
-          <div className="grid grid-cols-2 gap-2">{picker}<button className="btn text-red-300" onClick={() => void change(deleteImage(algorithm.id))}>Remove picture</button></div>
+          <div className="grid auto-cols-fr grid-flow-col gap-2">{picker}{url && <button className="btn text-red-300" onClick={() => void change(deleteImage(algorithm.id))}>Remove picture</button>}</div>
         </>
       ) : (
         <>
+          {fallback}
           {picker}
-          <p className="text-sm text-zinc-400">Pick “{algorithm.chart}” from your photos. It stays on this device and is never uploaded. Do not add pictures with patient information.</p>
+          <p className="text-center text-sm text-zinc-400">Stays on this device. No patient information.</p>
         </>
       )}
     </section>
   )
 }
 
-function Detail({ algorithm }: { algorithm: ReferenceAlgorithm }) {
+const HospitalWarning = () => <p className="rounded-lg border-2 border-amber-400 p-2 font-bold">▲ Out-of-hospital only</p>
+
+/** Adds many pictures at once; each file must be named after its chart. */
+function AddAll() {
+  const [message, setMessage] = useState('')
+  const add = async (files: File[]) => {
+    const missed: string[] = []
+    let saved = 0
+    for (const file of files) {
+      const match = file.type.startsWith('image/') ? matchChart(file.name) : undefined
+      try {
+        if (!match) { missed.push(file.name); continue }
+        await saveImage(match.id, file)
+        saved++
+      } catch { missed.push(file.name) }
+    }
+    setMessage(`Added ${saved}.${missed.length ? ` Not added: ${missed.join(', ')}. Open that chart and add it there.` : ''}`)
+  }
   return (
     <>
-      <p className="text-zinc-300">{algorithm.when}</p>
-      {algorithm.caution && <p className="rounded-xl border-2 border-amber-400 bg-amber-950 p-2 text-lg font-bold">▲ {algorithm.caution}</p>}
-      <MyChart key={algorithm.id} algorithm={algorithm} />
-      {algorithm.sections.map(s => (
-        <section key={s.heading} className="rounded-xl bg-zinc-900 p-3">
-          <h3 className="text-lg font-bold text-sky-300">{s.heading}</h3>
-          <ul className="list-disc space-y-1 pl-5 text-lg leading-snug">{s.items.map(i => <li key={i}>{i}</li>)}</ul>
-        </section>
-      ))}
-      <p className="text-sm text-zinc-400">CodeRunner’s own summary of “{algorithm.chart}” (2025 AHA). Not AHA material.{' '}
-        <a className="inline-block min-h-12 py-2 text-sky-300 underline" href={ALGORITHMS_URL} target="_blank" rel="noreferrer">Official AHA algorithms (online)</a></p>
+      <label className="btn flex cursor-pointer items-center justify-center focus-within:ring-2 focus-within:ring-sky-400">
+        + Add all chart pictures
+        <input type="file" accept="image/*" multiple className="sr-only" onChange={e => {
+          const files = [...(e.target.files ?? [])]
+          e.target.value = ''
+          void add(files)
+        }} />
+      </label>
+      {message && <p role="status" className="rounded-lg bg-zinc-800 p-2 text-sm">{message}</p>}
     </>
   )
 }
+
+const ARREST = REFERENCE_ALGORITHMS.find(a => a.id === 'arrest')!
 
 type Tab = 'now' | ReferenceAlgorithm['group']
 
@@ -82,7 +108,7 @@ export function AlgorithmsSheet({ current, banner, onClose }: { current: BoxId |
   const [tab, setTab] = useState<Tab>(current === null ? 'arrest' : 'now')
   const [openId, setOpenId] = useState<string | null>(null)
   const open = REFERENCE_ALGORITHMS.find(a => a.id === openId)
-  const tabs: { id: Tab; label: string }[] = [...(current === null ? [] : [{ id: 'now' as const, label: '▶ Now' }]), ...ALGORITHM_GROUPS]
+  const tabs: { id: Tab; label: string }[] = [...(current === null ? [] : [{ id: 'now' as const, label: `▶ Box ${current === 'POST_ROSC' ? 'ROSC' : current}` }]), ...ALGORITHM_GROUPS]
   const show = (next: Tab) => { setTab(next); setOpenId(null) }
 
   return (
@@ -100,15 +126,23 @@ export function AlgorithmsSheet({ current, banner, onClose }: { current: BoxId |
       }>
       {/* A new key resets the scroll position when the view changes. */}
       <div key={openId ?? tab} ref={el => el?.parentElement?.scrollTo(0, 0)} className="space-y-3">
-        {open ? <Detail algorithm={open} />
-          : tab === 'now' ? <AlgorithmChart current={current} />
-          : REFERENCE_ALGORITHMS.filter(a => a.group === tab).map(a => (
-            <button key={a.id} className="btn flex w-full flex-col items-start gap-1 text-left" onClick={() => setOpenId(a.id)}>
-              <span className="text-lg">{a.title}</span>
-              <span className="text-sm font-normal text-zinc-400">{a.when}</span>
-              {a.caution?.startsWith('Out-of-hospital') && <span className="text-sm text-amber-300">▲ Out-of-hospital only</span>}
-            </button>
-          ))}
+        {open ? (
+          <>
+            {open.outOfHospital && <HospitalWarning />}
+            <MyChart key={open.id} algorithm={open} />
+          </>
+        ) : tab === 'now' ? <MyChart algorithm={ARREST} fallback={<AlgorithmChart current={current} />} />
+          : (
+            <>
+              {REFERENCE_ALGORITHMS.filter(a => a.group === tab).map(a => (
+                <button key={a.id} className="btn flex w-full flex-col items-start gap-1 text-left" onClick={() => setOpenId(a.id)}>
+                  <span className="text-lg">{a.title}</span>
+                  {a.outOfHospital && <span className="text-sm text-amber-300">▲ Out-of-hospital only</span>}
+                </button>
+              ))}
+              {BUILT_IN.size < REFERENCE_ALGORITHMS.length && <AddAll />}
+            </>
+          )}
       </div>
     </Sheet>
   )
