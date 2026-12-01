@@ -4,8 +4,8 @@ An offline, phone-first timing and documentation aid for adult in-hospital cardi
 
 **Live app:** https://dradityaaiims-cloud.github.io/coderunner/
 
-> ## ⚠ Not clinically reviewed — do not rely on it in patient care
-> The clinical configuration has not been formally signed off and the app has not been validated on real devices.
+> The physician owner attested on 2026-12-01 that the sources are verified and follow the standard algorithms.
+> The app has not been formally validated on real devices. Check it on yours before use.
 
 ## Disclaimer
 
@@ -56,12 +56,12 @@ To audit:
 3. Set `GUIDELINE.reviewedBy` and `GUIDELINE.reviewedOn`. Until both reflect a real review, leave them `null`.
 4. Run `npm test` and `npm run build`. The tests encode the algorithm paths, so a deliberate rule change needs a matching test change.
 
-The app lists every non-`official` rule under **Settings**.
+Under **Settings** the app lists the values with no printed source (and, while no review is recorded, `mirror` and `snippet` rules too).
 
 ### Reference algorithms
 
 [`src/config/algorithms.ts`](src/config/algorithms.ts) holds CodeRunner's own summaries of twelve 2025 AHA charts. They are not
-AHA material and are not clinically reviewed: compare each entry with the chart named in its `chart` field.
+AHA material: compare each entry with the chart named in its `chart` field.
 AHA artwork is not included in this repository; do not commit it without written permission.
 
 ## Development

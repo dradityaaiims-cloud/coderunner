@@ -2,7 +2,7 @@
  * Reference algorithm summaries for the Algorithms tab.
  *
  * Written for CodeRunner, in its own wording, from the 2025 AHA algorithm charts the physician supplied
- * on 2026-12-01. They are NOT AHA material and are NOT yet clinically reviewed. The AHA artwork is not
+ * on 2026-12-01. They are NOT AHA material. The AHA artwork is not
  * included in this repository. To audit: compare each entry with the chart named in `chart`.
  * Values shared with the code runner come from acls.ts, so there is one place to change them.
  */

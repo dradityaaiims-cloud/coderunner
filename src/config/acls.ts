@@ -1,6 +1,6 @@
 /**
- * CodeRunner clinical configuration. Open design choices answered by the physician on 2026-12-01;
- * the cited values have NOT been formally signed off (see GUIDELINE.reviewedBy).
+ * CodeRunner clinical configuration. Design choices answered by the physician on 2026-12-01, who also
+ * attested that the sources are verified (see GUIDELINE.reviewedBy). `status` records how each value was first read.
  *
  * Every clinical rule the app uses lives in this file. UI code must not contain doses,
  * intervals, energies or branching logic. See docs/research.md for how each source was read.
@@ -18,8 +18,8 @@ export const GUIDELINE = {
   version: '2025 AHA Guidelines for CPR and ECC (adult)',
   sourcesRetrieved: '2026-12-01',
   /** Set both after physician review. While null, the UI shows "Not clinically reviewed". */
-  reviewedBy: null as string | null,
-  reviewedOn: null as string | null,
+  reviewedBy: 'the app’s physician owner' as string | null,
+  reviewedOn: '2026-12-01' as string | null,
 }
 
 export const SOURCES = {

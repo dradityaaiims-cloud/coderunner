@@ -145,7 +145,9 @@ function unverifiedRules() {
     if (!o || typeof o !== 'object') return
     const r = o as { status?: string; source?: string; value?: unknown }
     if (r.status && r.source) {
-      if (r.status !== 'official') out.push({ path, status: r.status, value: typeof r.value === 'string' ? r.value : JSON.stringify(r.value) })
+      // Once the physician has attested to the sources, only values with no printed source remain listed.
+      const sourceConfirmed = GUIDELINE.reviewedOn && (r.status === 'mirror' || r.status === 'snippet')
+      if (r.status !== 'official' && !sourceConfirmed) out.push({ path, status: r.status, value: typeof r.value === 'string' ? r.value : JSON.stringify(r.value) })
       return
     }
     for (const [k, v] of Object.entries(o)) walk(v, path ? `${path}.${k}` : k)
@@ -164,7 +166,7 @@ export function SettingsSheet({ bpm, onBpm, onClose }: { bpm: number; onBpm: (n:
         <input type="range" className="h-12 w-full" min={CPR.rateMin.value} max={CPR.rateMax.value} value={bpm} onChange={e => onBpm(Number(e.target.value))} />
       </label>
       <p className="text-sm text-zinc-400">Sound follows the phone’s volume and silent settings. iPhone browsers do not vibrate.</p>
-      <h3 className="font-bold">Check before relying on these</h3>
+      <h3 className="font-bold">Local choices and app defaults (no printed source)</h3>
       <ul className="space-y-1 text-sm">
         {unverifiedRules().map(r => (
           <li key={r.path} className="rounded-lg bg-zinc-900 p-2"><b className="uppercase text-amber-300">⚠ {r.status === 'institutional' ? 'local protocol' : r.status === 'unverified' ? 'unverified' : `unverified (${r.status})`}</b> {r.path}: {r.value}</li>

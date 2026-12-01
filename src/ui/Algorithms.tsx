@@ -70,7 +70,7 @@ function Detail({ algorithm }: { algorithm: ReferenceAlgorithm }) {
           <ul className="list-disc space-y-1 pl-5 text-lg leading-snug">{s.items.map(i => <li key={i}>{i}</li>)}</ul>
         </section>
       ))}
-      <p className="text-sm text-zinc-400">CodeRunner’s own summary of “{algorithm.chart}” (2025 AHA). Not AHA material; not clinically reviewed.{' '}
+      <p className="text-sm text-zinc-400">CodeRunner’s own summary of “{algorithm.chart}” (2025 AHA). Not AHA material.{' '}
         <a className="inline-block min-h-12 py-2 text-sky-300 underline" href={ALGORITHMS_URL} target="_blank" rel="noreferrer">Official AHA algorithms (online)</a></p>
     </>
   )

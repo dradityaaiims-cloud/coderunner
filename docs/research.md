@@ -1,6 +1,6 @@
 # CodeRunner — Phase 0 research
 
-Retrieved 2026-12-01. **Values not yet formally signed off** (design choices: section 6). Rules: [`../src/config/acls.ts`](../src/config/acls.ts).
+Retrieved 2026-12-01. **Sources attested as verified by the physician on 2026-12-01** (design choices: section 6). Rules: [`../src/config/acls.ts`](../src/config/acls.ts).
 
 ## 0. How much to trust each source
 
@@ -159,7 +159,7 @@ Only CodeTick looks free without a paid tier: ACLS Assist charges for full repor
 
 On 2026-12-01 the physician supplied twelve 2025 AHA algorithm charts as images. `src/config/algorithms.ts` summarises them
 in original wording. The images are not stored in this repository. The adult arrest and post-arrest charts supplied match
-the files read in section 0. The summaries are not yet clinically reviewed.
+the files read in section 0. 
 
 ## 6. Physician decisions (2026-12-01)
 
@@ -172,7 +172,7 @@ the files read in section 0. The summaries are not yet clinically reviewed.
 | 5 | Other drugs | Dose blank, typed during the code; free-text drug entry |
 | 6 | ROSC wording | Pulse/BP, abrupt ETCO2 rise, arterial waveform |
 
-**Still open:** Part 9 (mirror) and Part 7 (search excerpt) rows have not been confirmed against the originals.
+**Attestation (2026-12-01):** the physician stated that all sources are verified and the standard algorithms are followed, and asked for the in-app review warning to be removed. The "how it was read" labels in section 0 describe the automated research only.
 
 [A]: https://professional.heart.org/-/media/CPR-Files/CPR-Guidelines-Files/2025-Algorithms/Algorithm-ACLS-CA-250527.pdf
 [P]: https://professional.heart.org/-/media/CPR-Files/CPR-Guidelines-Files/2025-Algorithms/PCAC-Algorithm-ACLS-PCAC-250527.pdf
