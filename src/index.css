@@ -1,8 +1,47 @@
 @import "tailwindcss";
 
-:root { color-scheme: dark; }
-body { @apply bg-zinc-950 text-zinc-50 antialiased; touch-action: manipulation; }
+:root {
+  color-scheme: light;
+  --brand-red: #C10E21;
+  --brand-red-hover: #9D0B1B;
+  --text-primary: #222328;
+  --text-secondary: #495057;
+  --text-tertiary: #6D6E71;
+  --link-blue: #334CD5;
+  --surface-page: #FFFFFF;
+  --surface-sidebar: #F6F6F6;
+  --surface-subtle: #F8F9FA;
+  --border: #DEE2E6;
+  --border-soft: #E3E3E3;
+  /* Flowchart fills: soft tint with a darker border of the same hue. */
+  --step: #E4F1D6;    --step-line: #5E8C2F;
+  --treat: #FFE5C7;   --treat-line: #B96A12;
+  --decide: #FBDDE1;  --decide-line: #B3394D;
+}
 
-/* min-h-12 = 48px tap target. Declared as utilities so size and colour classes can override them. */
-@utility btn { @apply min-h-12 rounded-xl bg-zinc-800 px-3 py-2 text-base font-semibold select-none active:brightness-125 disabled:opacity-40; }
-@utility btn-main { @apply min-h-16 rounded-xl bg-zinc-800 px-3 py-2 text-xl font-semibold select-none active:brightness-125 disabled:opacity-40; }
+@theme inline {
+  --font-sans: Montserrat, "Helvetica Neue", Arial, sans-serif;
+  --color-brand: var(--brand-red);
+  --color-brand-hover: var(--brand-red-hover);
+  --color-ink: var(--text-primary);
+  --color-ink-2: var(--text-secondary);
+  --color-ink-3: var(--text-tertiary);
+  --color-link: var(--link-blue);
+  --color-page: var(--surface-page);
+  --color-sidebar: var(--surface-sidebar);
+  --color-subtle: var(--surface-subtle);
+  --color-line: var(--border);
+  --color-line-soft: var(--border-soft);
+  --color-step: var(--step);
+  --color-step-line: var(--step-line);
+  --color-treat: var(--treat);
+  --color-treat-line: var(--treat-line);
+  --color-decide: var(--decide);
+  --color-decide-line: var(--decide-line);
+}
+
+body { @apply bg-page text-base text-ink antialiased; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--link-blue); outline-offset: 2px; }
+
+/* Page titles: large and airy, never bold. */
+@utility page-title { @apply font-medium leading-tight; font-size: clamp(1.75rem, 7vw, 3.125rem); }

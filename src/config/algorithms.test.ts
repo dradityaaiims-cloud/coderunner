@@ -17,6 +17,15 @@ describe('reference algorithms', () => {
   })
 })
 
+describe('official chart links', () => {
+  it('gives every chart its own PDF on the AHA site', () => {
+    for (const a of REFERENCE_ALGORITHMS) {
+      expect(a.url).toMatch(/^https:\/\/cpr\.heart\.org\/-\/media\/CPR-Files\/CPR-Guidelines-Files\/2025-Algorithms\/[\w-]+\.pdf\?sc_lang=en$/)
+    }
+    expect(new Set(REFERENCE_ALGORITHMS.map(a => a.url)).size).toBe(12)
+  })
+})
+
 describe('matching a picture file to its chart', () => {
   it('matches every title used as a file name, whatever the punctuation', () => {
     for (const a of REFERENCE_ALGORITHMS) {

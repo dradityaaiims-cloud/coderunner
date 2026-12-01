@@ -6,6 +6,7 @@ import { alarm, unlockAudio, useMetronome, useWakeLock } from './ui/device'
 import { AlgorithmsSheet } from './ui/Algorithms'
 import { ReportSheet } from './ui/Report'
 import { ActionsSheet, Checklist, Sheet, SettingsSheet } from './ui/Sheets'
+import { Header, navLink, pill, PillButton } from './ui/components'
 
 const LOG_KEY = 'coderunner.log'
 const BPM_KEY = 'coderunner.bpm'
@@ -30,20 +31,20 @@ function loadDetails(): Details {
 
 // Colour is never the only cue: each level also has a symbol and a word.
 const LEVEL: Record<string, [string, string]> = {
-  off: ['border-zinc-700', ''],
-  wait: ['border-zinc-700', 'not yet'],
-  ok: ['border-emerald-500', '✓ ok'],
-  soon: ['border-amber-400 bg-amber-950', '▲ soon'],
-  due: ['border-amber-400 bg-amber-950', '▲ DUE'],
-  overdue: ['border-red-500 bg-red-900', '‼ OVERDUE'],
+  off: ['border-line bg-subtle', ''],
+  wait: ['border-line bg-subtle', 'not yet'],
+  ok: ['border-step-line bg-step', '✓ ok'],
+  soon: ['border-treat-line bg-treat', '▲ soon'],
+  due: ['border-treat-line bg-treat', '▲ DUE'],
+  overdue: ['border-brand bg-decide ring-2 ring-brand', '‼ OVERDUE'],
 }
-const CYCLE_LEVEL: typeof LEVEL = { ...LEVEL, due: ['border-red-500 bg-red-900', '‼ CHECK NOW'] }
+const CYCLE_LEVEL: typeof LEVEL = { ...LEVEL, due: ['border-brand bg-decide ring-2 ring-brand', '‼ CHECK NOW'] }
 
 function Timer({ label, value, level }: { label: string; value: string; level: [string, string] }) {
   return (
-    <div className={`rounded-2xl border-4 p-2 text-center ${level[0]}`}>
-      <div className="text-sm font-semibold text-zinc-300">{label}</div>
-      <div className="font-mono text-5xl font-bold tabular-nums [@media(max-height:700px)]:text-4xl">{value}</div>
+    <div className={`border-2 p-2 text-center ${level[0]}`}>
+      <div className="text-sm font-semibold">{label}</div>
+      <div className="text-5xl font-semibold tabular-nums [@media(max-height:700px)]:text-4xl">{value}</div>
       <div className="h-5 text-sm font-bold">{level[1]}</div>
     </div>
   )
@@ -126,18 +127,30 @@ export default function App() {
   }
 
   if (state.status === 'idle') {
+    const item = 'min-h-12 w-full border-b border-line-soft px-6 py-5 text-left text-base text-ink-2 hover:bg-subtle md:pl-8'
     return (
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-end gap-4 p-4">
-        <h1 className="text-4xl font-black">CodeRunner</h1>
-        <p className="text-zinc-300">Adult in-hospital cardiac arrest · {GUIDELINE.version}</p>
-        {!GUIDELINE.reviewedOn && <p className="rounded-xl border-2 border-amber-400 p-3 font-bold">⚠ Not clinically reviewed</p>}
-        <p className="text-sm text-zinc-400">{DISCLAIMER} Do not enter patient identifiers.</p>
-        <button className="btn" onClick={() => setPanel('algorithms')}>Algorithms</button>
-        <button className="btn" onClick={() => setPanel('settings')}>Settings and sources</button>
-        <button className="min-h-40 rounded-3xl bg-red-600 text-4xl font-black active:bg-red-500" onClick={startCode}>START CODE</button>
+      <div className="flex min-h-dvh flex-col">
+        <Header>
+          <button className={`${navLink} max-sm:hidden`} onClick={() => setPanel('algorithms')}>Algorithms</button>
+          <button className={`${navLink} max-sm:hidden`} onClick={() => setPanel('settings')}>Settings and sources</button>
+          <PillButton tone="primary" onClick={startCode}>Start code</PillButton>
+        </Header>
+        <div className="flex flex-1 flex-col md:flex-row">
+          <main className="order-1 flex flex-1 flex-col justify-center gap-5 px-6 py-10 md:order-2 md:px-14">
+            <h1 className="page-title">Run the code.<br />Keep the record.</h1>
+            <p className="text-ink-2">A timing and documentation aid for adult in-hospital cardiac arrest, following the {GUIDELINE.version}.</p>
+            {!GUIDELINE.reviewedOn && <p className="border border-treat-line bg-treat p-3 font-semibold">⚠ Not clinically reviewed</p>}
+            <PillButton tone="primary" size="lg" className="min-h-28 w-full max-w-md !text-3xl" onClick={startCode}>Start code</PillButton>
+            <p className="text-sm text-ink-3">{DISCLAIMER} Do not enter patient identifiers.</p>
+          </main>
+          <aside className="order-2 bg-sidebar md:order-1 md:w-1/3 md:max-w-sm">
+            <button className={item} onClick={() => setPanel('algorithms')}>Algorithms</button>
+            <button className={item} onClick={() => setPanel('settings')}>Settings and sources</button>
+          </aside>
+        </div>
         {panel === 'settings' && <SettingsSheet bpm={bpm} onBpm={setBpm} onClose={() => setPanel(null)} />}
         {panel === 'algorithms' && <AlgorithmsSheet current={null} onClose={() => setPanel(null)} />}
-      </main>
+      </div>
     )
   }
 
@@ -151,91 +164,92 @@ export default function App() {
 
   // Keeps the clocks in view while a reference screen covers the code runner. Tap to go back.
   const banner = state.status === 'ended' ? undefined : (
-    <button className="w-full border-b-4 border-zinc-600 bg-zinc-900 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-left" aria-label="Back to the code" onClick={() => setPanel(null)}>
-      <span className="flex justify-between gap-2 font-mono text-lg font-bold tabular-nums">
-        <span className={cycleDue ? 'rounded bg-red-700 px-1' : ''}>{pause ? `Hands off ${mmss(pause.ms)}` : `CPR ${cycle.remainingMs === null ? '–' : mmss(Math.ceil(cycle.remainingMs / 1000) * 1000)}`}{cycleDue ? ' ‼' : ''}</span>
-        <span className={epiAlarm ? 'rounded bg-amber-700 px-1' : ''}>Epi {epi.sinceMs === null ? '–' : mmss(epi.sinceMs)}{epiAlarm ? ` ▲ ${epiAlarm}` : ''}</span>
+    <button className="w-full border-b border-line bg-sidebar p-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-left" aria-label="Back to the code" onClick={() => setPanel(null)}>
+      <span className="flex justify-between gap-2 text-lg font-semibold tabular-nums">
+        <span className={cycleDue ? 'bg-brand px-1 text-white' : ''}>{pause ? `Hands off ${mmss(pause.ms)}` : `CPR ${cycle.remainingMs === null ? '–' : mmss(Math.ceil(cycle.remainingMs / 1000) * 1000)}`}{cycleDue ? ' ‼' : ''}</span>
+        <span className={epiAlarm ? 'bg-treat px-1' : ''}>Epi {epi.sinceMs === null ? '–' : mmss(epi.sinceMs)}{epiAlarm ? ` ▲ ${epiAlarm}` : ''}</span>
       </span>
       <span className="block text-sm font-semibold">↩ {view.prompt}</span>
     </button>
   )
 
   return (
-    <div className="mx-auto flex h-dvh max-w-md flex-col">
-      <header className="flex items-center justify-between gap-2 px-3 pt-[max(0.5rem,env(safe-area-inset-top))]">
+    <div className="mx-auto flex h-dvh max-w-md flex-col border-line-soft md:border-x">
+      <Header left={
         <div>
-          <div className="font-mono text-4xl font-black tabular-nums" aria-label="Time since code start">{mmss(view.elapsedMs)}</div>
-          <div className="text-xs text-zinc-400">
+          <div className="text-4xl font-semibold tabular-nums" aria-label="Time since code start">{mmss(view.elapsedMs)}</div>
+          <div className="text-xs text-ink-3">
             Started {new Date(state.startT).toLocaleTimeString([], { hourCycle: 'h23' })} · {wakeLock ? 'screen stays on' : state.status === 'ended' ? 'ended' : '⚠ screen may sleep'}
           </div>
         </div>
-        <button className="btn min-w-12" aria-label="Settings and sources" onClick={() => setPanel('settings')}>⚙</button>
-      </header>
+      }>
+        <button className={navLink} onClick={() => setPanel('settings')}>Settings</button>
+      </Header>
 
       <main className="flex-1 space-y-2 overflow-y-auto px-3 py-2">
-        {!saved && <p role="alert" className="rounded-xl bg-red-700 p-2 font-bold">‼ This record is NOT being saved on this device</p>}
+        {!saved && <p role="alert" className="bg-brand p-2 font-bold text-white">‼ This record is NOT being saved on this device</p>}
         <div aria-live="assertive" className="space-y-2">
-          <p className="rounded-2xl bg-zinc-100 p-2 text-2xl leading-tight font-black text-zinc-950">{view.prompt}</p>
-          {view.alerts.map(a => <p key={a} className="rounded-xl border-2 border-amber-400 bg-amber-950 p-2 text-lg font-bold">▲ {a}</p>)}
+          <p className="border-l-4 border-brand bg-sidebar p-3 text-2xl leading-tight font-semibold">{view.prompt}</p>
+          {view.alerts.map(a => <p key={a} className="border border-treat-line bg-treat p-2 text-lg font-semibold">▲ {a}</p>)}
         </div>
         <div className="grid grid-cols-2 gap-2">
           <Timer label={pause ? 'Hands off' : 'CPR cycle'}
             value={pause ? mmss(pause.ms) : cycle.remainingMs === null ? '–' : mmss(Math.ceil(cycle.remainingMs / 1000) * 1000)}
-            level={pause ? (pause.long ? ['border-red-500 bg-red-900', '‼ resume CPR'] : ['border-amber-400', '⏸ paused']) : CYCLE_LEVEL[cycle.level]} />
+            level={pause ? (pause.long ? ['border-brand bg-decide ring-2 ring-brand', '‼ resume CPR'] : ['border-treat-line bg-treat', '⏸ paused']) : CYCLE_LEVEL[cycle.level]} />
           <Timer label="Since epinephrine" value={epi.sinceMs === null ? '–' : mmss(epi.sinceMs)} level={LEVEL[epi.level]} />
         </div>
         <dl className="grid grid-cols-5 text-center">
           {[['Shocks', state.shocks], ['Epi', state.epiCount], ['Amio', state.amio], ['Lido', state.lido], ['CCF', fraction === null ? '–' : `${Math.round(fraction * 100)}%`]].map(([k, v]) => (
-            <div key={k}><dt className="text-xs text-zinc-400">{k}</dt><dd className="text-2xl font-bold tabular-nums">{v}</dd></div>
+            <div key={k}><dt className="text-xs text-ink-3">{k}</dt><dd className="text-2xl font-semibold tabular-nums">{v}</dd></div>
           ))}
         </dl>
-        {lastEntry && <p className="text-sm text-zinc-400">Last: {describe(lastEntry)} at {mmss(lastEntry.t - state.startT)}</p>}
+        {lastEntry && <p className="text-sm text-ink-3">Last: {describe(lastEntry)} at {mmss(lastEntry.t - state.startT)}</p>}
         {state.status === 'rosc' && <Checklist kind="postRosc" log={log} onToggle={toggle} />}
-        <p className="pt-2 text-xs text-zinc-500">{DISCLAIMER_SHORT}{!GUIDELINE.reviewedOn && ' Not clinically reviewed.'}</p>
+        <p className="pt-2 text-xs text-ink-3">{DISCLAIMER_SHORT}{!GUIDELINE.reviewedOn && ' Not clinically reviewed.'}</p>
       </main>
 
       {/* Thumb zone */}
-      <footer className="space-y-2 border-t border-zinc-800 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <footer className="space-y-2 border-t border-line bg-subtle p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         {live && pause && (
           <div className="grid grid-cols-4 gap-1">
             {RHYTHMS.map(([id, label, hint]) => {
               const on = checkChosen && state.lastRhythm === id
               return (
-                <button key={id} aria-pressed={on} className={`btn-main px-1 text-base ${on ? 'ring-4 ring-sky-400' : ''}`} onClick={() => record({ type: 'rhythm', rhythm: id })}>
-                  {label}<span className="block text-xs font-normal">{hint}</span>
-                </button>
+                <PillButton key={id} size="lg" aria-pressed={on} className={`!px-1 !text-base ${on ? '!border-4 !border-ink !bg-sidebar' : ''}`} onClick={() => record({ type: 'rhythm', rhythm: id })}>
+                  {label}<span className="block text-xs font-normal">{on ? '✓ chosen' : hint}</span>
+                </PillButton>
               )
             })}
           </div>
         )}
         {offerShock && (
           <div className="flex gap-2">
-            <button className="btn-main flex-1 bg-yellow-400 text-zinc-950" onClick={() => record({ type: 'shock', joules: selectedJ })}>⚡ Shock {selectedJ} J</button>
-            <select className="btn-main w-24" aria-label="Shock energy" value={selectedJ} onChange={e => setJoules(Number(e.target.value))}>
+            <PillButton tone="treat" size="lg" className="flex-1" onClick={() => record({ type: 'shock', joules: selectedJ })}>⚡ Shock {selectedJ} J</PillButton>
+            <select className="min-h-16 w-28 border border-line bg-page px-2 text-lg font-semibold" aria-label="Shock energy" value={selectedJ} onChange={e => setJoules(Number(e.target.value))}>
               {SHOCK.joulesQuickPick.value.map(j => <option key={j} value={j}>{j} J</option>)}
             </select>
           </div>
         )}
         {live && (pause
-          ? <button className="btn-main w-full bg-emerald-600" onClick={() => record({ type: 'resume' })}>▶ Resume CPR</button>
-          : <button className={`btn-main w-full ${cycle.level === 'due' ? 'bg-red-600' : 'bg-sky-700'}`} onClick={() => record({ type: 'pause' })}>⏸ Pause · check rhythm</button>)}
-        {state.status === 'rosc' && <button className="btn-main w-full bg-red-600" onClick={() => record({ type: 'rearrest' })}>↺ Re-arrest · start CPR</button>}
+          ? <PillButton tone="primary" size="lg" className="w-full" onClick={() => record({ type: 'resume' })}>▶ Resume CPR</PillButton>
+          : <PillButton tone="primary" size="lg" className="w-full" onClick={() => record({ type: 'pause' })}>⏸ Pause · check rhythm</PillButton>)}
+        {state.status === 'rosc' && <PillButton tone="primary" size="lg" className="w-full" onClick={() => record({ type: 'rearrest' })}>↺ Re-arrest · start CPR</PillButton>}
         {state.status === 'ended' && (
-          <button className="btn-main w-full" onClick={() => setConfirm({ title: 'Start a new code?', lines: ['This record will be erased. Export the PDF first if you need it.'], yes: 'Erase and continue', run: clearRecord })}>New code…</button>
+          <PillButton size="lg" className="w-full" onClick={() => setConfirm({ title: 'Start a new code?', lines: ['This record will be erased. Export the PDF first if you need it.'], yes: 'Erase and continue', run: clearRecord })}>New code…</PillButton>
         )}
-        {!live && <button className="btn-main w-full bg-sky-700" onClick={() => setPanel('report')}>📄 Report · edit · export PDF</button>}
+        {!live && <PillButton tone="primary" size="lg" className="w-full" onClick={() => setPanel('report')}>Report · edit · export PDF</PillButton>}
         {state.status !== 'ended' && (
           <div className="grid grid-cols-2 gap-2">
-            <button className="btn-main" onClick={() => record({ type: 'drug', drug: 'epinephrine', dose: `${EPINEPHRINE.doseMg.value} mg` })}>Epi {EPINEPHRINE.doseMg.value} mg</button>
-            <button className="btn-main" onClick={() => setPanel('actions')}>Drugs · airway +</button>
+            <PillButton size="lg" onClick={() => record({ type: 'drug', drug: 'epinephrine', dose: `${EPINEPHRINE.doseMg.value} mg` })}>Epi {EPINEPHRINE.doseMg.value} mg</PillButton>
+            <PillButton size="lg" onClick={() => setPanel('actions')}>Drugs · airway +</PillButton>
           </div>
         )}
         <div className="grid grid-cols-5 gap-1 text-sm">
-          <button className="btn px-1 text-sm" onClick={askUndo}>↶ Undo</button>
-          <button className="btn px-1 text-sm" onClick={() => setPanel('report')}>Report</button>
-          <button className="btn px-1 text-sm" onClick={() => setPanel('algorithms')}>Algos</button>
-          <button className="btn px-1 text-sm" onClick={() => setPanel('causes')}>H’s T’s</button>
-          <button className="btn px-1 text-sm" aria-pressed={metronome} onClick={() => setMetronome(!metronome)}>♩ {metronome ? 'On' : 'Off'}</button>
+          <PillButton size="sm" onClick={askUndo}>↶ Undo</PillButton>
+          <PillButton size="sm" onClick={() => setPanel('report')}>Report</PillButton>
+          <PillButton size="sm" onClick={() => setPanel('algorithms')}>Algos</PillButton>
+          <PillButton size="sm" onClick={() => setPanel('causes')}>H’s T’s</PillButton>
+          <PillButton size="sm" aria-pressed={metronome} onClick={() => setMetronome(!metronome)}>♩ {metronome ? 'On' : 'Off'}</PillButton>
         </div>
       </footer>
 
@@ -259,13 +273,13 @@ function ConfirmBox({ title, lines, yes, run, onClose }: Confirm & { onClose: ()
   const cancel = useRef<HTMLButtonElement>(null)
   useEffect(() => cancel.current?.focus(), [])
   return (
-    <div role="alertdialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-20 flex flex-col justify-end bg-black/80 p-3"
+    <div role="alertdialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-20 flex flex-col justify-end bg-black/60 p-3"
       onKeyDown={e => e.key === 'Escape' && onClose()}>
-      <div className="mx-auto w-full max-w-md space-y-3 rounded-2xl border-2 border-amber-400 bg-zinc-900 p-4">
-        <h2 className="text-xl font-bold">{title}</h2>
+      <div className="mx-auto w-full max-w-md space-y-3 border-t-4 border-brand bg-page p-4">
+        <h2 className="text-xl font-semibold">{title}</h2>
         {lines.map(l => <p key={l}>{l}</p>)}
-        <button className="btn-main w-full bg-amber-500 text-zinc-950" onClick={() => { run(); onClose() }}>{yes}</button>
-        <button ref={cancel} className="btn-main w-full" onClick={onClose}>Cancel</button>
+        <PillButton tone="primary" size="lg" className="w-full" onClick={() => { run(); onClose() }}>{yes}</PillButton>
+        <button ref={cancel} className={`${pill('plain', 'lg')} w-full`} onClick={onClose}>Cancel</button>
       </div>
     </div>
   )

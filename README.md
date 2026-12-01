@@ -62,6 +62,7 @@ The app does not list rule statuses on screen; read them in the config file.
 
 [`src/config/algorithms.ts`](src/config/algorithms.ts) lists the twelve charts on the Algorithms tab. AHA artwork is not included
 in this repository; do not commit it without written permission.
+Each chart screen links to the AHA's own PDF (`url`), which needs internet; when the AHA revises a chart, update its file name there.
 
 For a local copy only, put chart pictures in `private-charts/` (git-ignored), each named after its title in the app. They are
 built into that copy. `npm run phone` builds it and serves it to your local network.

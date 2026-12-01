@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { BoxId } from '../config/acls'
-import { ALGORITHM_GROUPS, matchChart, REFERENCE_ALGORITHMS, type ReferenceAlgorithm } from '../config/algorithms'
+import { ALGORITHM_GROUPS, ALGORITHMS_URL, matchChart, REFERENCE_ALGORITHMS, type ReferenceAlgorithm } from '../config/algorithms'
 import { deleteImage, loadImage, saveImage } from './images'
+import { pill, PillButton, SidebarTabs } from './components'
 import { AlgorithmChart, Sheet } from './Sheets'
 
 // Charts in private-charts/ are built into local copies only: the folder is git-ignored, so the public build has none.
@@ -34,7 +35,7 @@ function MyChart({ algorithm, fallback }: { algorithm: ReferenceAlgorithm; fallb
   const shown = url ?? BUILT_IN.get(algorithm.id)
 
   const picker = (
-    <label className="btn flex cursor-pointer items-center justify-center text-center focus-within:ring-2 focus-within:ring-sky-400">
+    <label className={`${pill()} flex cursor-pointer items-center justify-center text-center focus-within:ring-2 focus-within:ring-link`}>
       {shown ? 'Replace picture' : '+ Add picture of this chart'}
       <input type="file" accept="image/*" className="sr-only" onChange={e => {
         const file = e.target.files?.[0]
@@ -45,29 +46,33 @@ function MyChart({ algorithm, fallback }: { algorithm: ReferenceAlgorithm; fallb
   )
 
   return (
-    <section className="space-y-2 rounded-xl border border-zinc-700 p-2">
-      {error && <p role="alert" className="rounded-lg bg-red-700 p-2 font-bold">‼ {error}</p>}
+    <section className="space-y-3">
+      {error && <p role="alert" className="bg-brand p-2 font-bold text-white">‼ {error}</p>}
       {shown ? (
         <>
-          <div className="overflow-auto rounded-lg bg-white">
+          <div className="overflow-auto border border-line-soft">
             <button className="block w-full" aria-pressed={zoom} aria-label={zoom ? 'Zoom out' : 'Zoom in'} onClick={() => setZoom(!zoom)}>
               <img src={shown} alt={algorithm.chart} className={zoom ? 'w-[250%] max-w-none' : 'w-full'} />
             </button>
           </div>
-          <div className="grid auto-cols-fr grid-flow-col gap-2">{picker}{url && <button className="btn text-red-300" onClick={() => void change(deleteImage(algorithm.id))}>Remove picture</button>}</div>
+          <div className="grid auto-cols-fr grid-flow-col gap-2">{picker}{url && <PillButton tone="danger" onClick={() => void change(deleteImage(algorithm.id))}>Remove picture</PillButton>}</div>
         </>
       ) : (
         <>
           {fallback}
           {picker}
-          <p className="text-center text-sm text-zinc-400">Stays on this device. No patient information.</p>
+          <p className="text-center text-sm text-ink-3">Stays on this device. No patient information.</p>
         </>
       )}
     </section>
   )
 }
 
-const HospitalWarning = () => <p className="rounded-lg border-2 border-amber-400 p-2 font-bold">▲ Out-of-hospital only</p>
+function AhaLink({ href, children }: { href: string; children: ReactNode }) {
+  return <a className="flex min-h-12 items-center text-link underline" href={href} target="_blank" rel="noreferrer">{children} ↗</a>
+}
+
+const HospitalWarning = () => <p className="border border-treat-line bg-treat p-2 font-semibold">▲ Out-of-hospital only</p>
 
 /** Adds many pictures at once; each file must be named after its chart. */
 function AddAll() {
@@ -87,7 +92,7 @@ function AddAll() {
   }
   return (
     <>
-      <label className="btn flex cursor-pointer items-center justify-center focus-within:ring-2 focus-within:ring-sky-400">
+      <label className={`${pill()} flex cursor-pointer items-center justify-center focus-within:ring-2 focus-within:ring-link`}>
         + Add all chart pictures
         <input type="file" accept="image/*" multiple className="sr-only" onChange={e => {
           const files = [...(e.target.files ?? [])]
@@ -95,7 +100,7 @@ function AddAll() {
           void add(files)
         }} />
       </label>
-      {message && <p role="status" className="rounded-lg bg-zinc-800 p-2 text-sm">{message}</p>}
+      {message && <p role="status" className="bg-sidebar p-2 text-sm">{message}</p>}
     </>
   )
 }
@@ -113,34 +118,32 @@ export function AlgorithmsSheet({ current, banner, onClose }: { current: BoxId |
 
   return (
     <Sheet title={open ? open.title : 'Algorithms'} banner={banner} onClose={onClose}
-      action={
-        <>
-          {open && <button className="btn w-full" onClick={() => setOpenId(null)}>← Back to list</button>}
-          {/* Tabs sit at the bottom, in thumb reach. */}
-          <div className="flex gap-1" role="tablist" aria-label="Algorithm groups">
-            {tabs.map(t => (
-              <button key={t.id} role="tab" aria-selected={tab === t.id} className={`btn flex-1 px-1 text-sm ${tab === t.id ? 'bg-sky-700 underline underline-offset-4' : ''}`} onClick={() => show(t.id)}>{t.label}</button>
-            ))}
-          </div>
-        </>
-      }>
+      sidebar={<SidebarTabs label="Algorithm groups" tabs={tabs} active={tab} onSelect={show} />}
+      action={open && <PillButton className="w-full" onClick={() => setOpenId(null)}>← Back to list</PillButton>}>
       {/* A new key resets the scroll position when the view changes. */}
-      <div key={openId ?? tab} ref={el => el?.parentElement?.scrollTo(0, 0)} className="space-y-3">
+      <div key={openId ?? tab} ref={el => el?.parentElement?.parentElement?.scrollTo(0, 0)} className="space-y-3">
         {open ? (
           <>
             {open.outOfHospital && <HospitalWarning />}
+            <AhaLink href={open.url}>Open official chart on AHA website</AhaLink>
             <MyChart key={open.id} algorithm={open} />
           </>
-        ) : tab === 'now' ? <MyChart algorithm={ARREST} fallback={<AlgorithmChart current={current} />} />
+        ) : tab === 'now' ? (
+          <>
+            <AhaLink href={ARREST.url}>Open official chart on AHA website</AhaLink>
+            <MyChart algorithm={ARREST} fallback={<AlgorithmChart current={current} />} />
+          </>
+        )
           : (
             <>
               {REFERENCE_ALGORITHMS.filter(a => a.group === tab).map(a => (
-                <button key={a.id} className="btn flex w-full flex-col items-start gap-1 text-left" onClick={() => setOpenId(a.id)}>
+                <button key={a.id} className="flex min-h-14 w-full flex-col items-start justify-center gap-1 border-b border-line px-2 py-4 text-left hover:bg-subtle" onClick={() => setOpenId(a.id)}>
                   <span className="text-lg">{a.title}</span>
-                  {a.outOfHospital && <span className="text-sm text-amber-300">▲ Out-of-hospital only</span>}
+                  {a.outOfHospital && <span className="text-sm font-semibold text-brand">▲ Out-of-hospital only</span>}
                 </button>
               ))}
               {BUILT_IN.size < REFERENCE_ALGORITHMS.length && <AddAll />}
+              <AhaLink href={ALGORITHMS_URL}>All AHA algorithms</AhaLink>
             </>
           )}
       </div>
