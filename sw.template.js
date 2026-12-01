@@ -3,12 +3,15 @@ const CACHE = 'coderunner-__VERSION__'
 const FILES = __FILES__
 
 self.addEventListener('install', event => {
+  // Take over at once: an installed phone app may never close all its windows.
+  self.skipWaiting()
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(url => new Request(url, { cache: 'reload' })))))
 })
 
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k.startsWith('coderunner-') && k !== CACHE).map(k => caches.delete(k))))
+    // Keep two earlier versions: a page still running one must be able to load its remaining files.
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('coderunner-') && k !== CACHE).slice(0, -2).map(k => caches.delete(k))))
     .then(() => self.clients.claim()))
 })
 
@@ -29,5 +32,7 @@ self.addEventListener('fetch', event => {
   event.respondWith(caches.open(CACHE).then(async cache =>
     // ignoreVary: servers send "Vary: Origin", which would hide the cached scripts from the page.
     (await cache.match(event.request, { ignoreSearch: true, ignoreVary: true }))
-    ?? (event.request.mode === 'navigate' ? (await cache.match('./index.html')) ?? fetch(event.request) : fetch(event.request))))
+    ?? (event.request.mode === 'navigate'
+      ? (await cache.match('./index.html')) ?? fetch(event.request)
+      : (await caches.match(event.request, { ignoreVary: true })) ?? fetch(event.request))))
 })
