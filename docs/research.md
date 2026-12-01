@@ -155,6 +155,12 @@ Only CodeTick looks free without a paid tier: ACLS Assist charges for full repor
 - A rhythm check starts the compression pause and "Resume CPR" ends it, so CCF costs no extra taps.
 - Free, offline, no account, nothing leaves the device.
 
+## 5b. Reference algorithms
+
+On 2026-12-01 the physician supplied twelve 2025 AHA algorithm charts as images. `src/config/algorithms.ts` summarises them
+in original wording. The images are not stored in this repository. The adult arrest and post-arrest charts supplied match
+the files read in section 0. The summaries are not yet clinically reviewed.
+
 ## 6. Physician decisions (2026-12-01)
 
 | # | Topic | Decision |

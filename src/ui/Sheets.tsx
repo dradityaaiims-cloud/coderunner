@@ -5,11 +5,12 @@ import { canonicalDrug, drugName } from '../engine/report'
 
 const { ALGORITHM, AMIODARONE, DISCLAIMER, GUIDELINE, LIDOCAINE, OTHER_MEDS, POST_ROSC, REVERSIBLE_CAUSES, ROSC_SIGNS, SHOCK, SOURCES, CPR } = config
 
-export function Sheet({ title, onClose, action, children }: { title: string; onClose: () => void; action?: ReactNode; children: ReactNode }) {
+export function Sheet({ title, onClose, action, banner, children }: { title: string; onClose: () => void; action?: ReactNode; banner?: ReactNode; children: ReactNode }) {
   return (
     <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-10 flex flex-col bg-zinc-950"
       onKeyDown={e => e.key === 'Escape' && onClose()}>
-      <h2 className="border-b border-zinc-700 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-xl font-bold">{title}</h2>
+      {banner}
+      <h2 className={`border-b border-zinc-700 p-3 text-xl font-bold ${banner ? '' : 'pt-[max(0.75rem,env(safe-area-inset-top))]'}`}>{title}</h2>
       <div className="flex-1 space-y-3 overflow-y-auto p-3">{children}</div>
       {/* Close sits at the bottom, in thumb reach. */}
       <div className="space-y-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">

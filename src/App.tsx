@@ -3,8 +3,9 @@ import { DISCLAIMER, DISCLAIMER_SHORT, EPINEPHRINE, GUIDELINE, SHOCK, SHOCKABLE,
 import { add, ccf, editEntry, editTime, mmss, parseSaved, protocolJoules, remove, status, undo, warnings, type Draft, type Ev } from './engine/code'
 import { describe, type Details } from './engine/report'
 import { alarm, unlockAudio, useMetronome, useWakeLock } from './ui/device'
+import { AlgorithmsSheet } from './ui/Algorithms'
 import { ReportSheet } from './ui/Report'
-import { ActionsSheet, AlgorithmChart, Checklist, Sheet, SettingsSheet } from './ui/Sheets'
+import { ActionsSheet, Checklist, Sheet, SettingsSheet } from './ui/Sheets'
 
 const LOG_KEY = 'coderunner.log'
 const BPM_KEY = 'coderunner.bpm'
@@ -55,7 +56,7 @@ const RHYTHMS: [Rhythm, string, string][] = [
   ['ROSC', 'ROSC', '♥ pulse back'],
 ]
 
-type Panel = 'actions' | 'report' | 'chart' | 'causes' | 'settings'
+type Panel = 'actions' | 'report' | 'algorithms' | 'causes' | 'settings'
 type Confirm = { title: string; lines: string[]; yes: string; run: () => void }
 
 export default function App() {
@@ -131,9 +132,11 @@ export default function App() {
         <p className="text-zinc-300">Adult in-hospital cardiac arrest · {GUIDELINE.version}</p>
         {!GUIDELINE.reviewedOn && <p className="rounded-xl border-2 border-amber-400 p-3 font-bold">⚠ Not clinically reviewed</p>}
         <p className="text-sm text-zinc-400">{DISCLAIMER} Do not enter patient identifiers.</p>
+        <button className="btn" onClick={() => setPanel('algorithms')}>Algorithms</button>
         <button className="btn" onClick={() => setPanel('settings')}>Settings and sources</button>
         <button className="min-h-40 rounded-3xl bg-red-600 text-4xl font-black active:bg-red-500" onClick={startCode}>START CODE</button>
         {panel === 'settings' && <SettingsSheet bpm={bpm} onBpm={setBpm} onClose={() => setPanel(null)} />}
+        {panel === 'algorithms' && <AlgorithmsSheet current={null} onClose={() => setPanel(null)} />}
       </main>
     )
   }
@@ -145,6 +148,17 @@ export default function App() {
   // Shock is offered whenever the rhythm is shockable and not yet shocked in this pause.
   const offerShock = live && state.lastRhythm !== null && SHOCKABLE.includes(state.lastRhythm) && pause !== null && !shockDone
   const toggle = (key: string, on: boolean) => record({ type: 'check', key, on })
+
+  // Keeps the clocks in view while a reference screen covers the code runner. Tap to go back.
+  const banner = state.status === 'ended' ? undefined : (
+    <button className="w-full border-b-4 border-zinc-600 bg-zinc-900 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-left" aria-label="Back to the code" onClick={() => setPanel(null)}>
+      <span className="flex justify-between gap-2 font-mono text-lg font-bold tabular-nums">
+        <span className={cycleDue ? 'rounded bg-red-700 px-1' : ''}>{pause ? `Hands off ${mmss(pause.ms)}` : `CPR ${cycle.remainingMs === null ? '–' : mmss(Math.ceil(cycle.remainingMs / 1000) * 1000)}`}{cycleDue ? ' ‼' : ''}</span>
+        <span className={epiAlarm ? 'rounded bg-amber-700 px-1' : ''}>Epi {epi.sinceMs === null ? '–' : mmss(epi.sinceMs)}{epiAlarm ? ` ▲ ${epiAlarm}` : ''}</span>
+      </span>
+      <span className="block text-sm font-semibold">↩ {view.prompt}</span>
+    </button>
+  )
 
   return (
     <div className="mx-auto flex h-dvh max-w-md flex-col">
@@ -219,7 +233,7 @@ export default function App() {
         <div className="grid grid-cols-5 gap-1 text-sm">
           <button className="btn px-1 text-sm" onClick={askUndo}>↶ Undo</button>
           <button className="btn px-1 text-sm" onClick={() => setPanel('report')}>Report</button>
-          <button className="btn px-1 text-sm" onClick={() => setPanel('chart')}>Chart</button>
+          <button className="btn px-1 text-sm" onClick={() => setPanel('algorithms')}>Algos</button>
           <button className="btn px-1 text-sm" onClick={() => setPanel('causes')}>H’s T’s</button>
           <button className="btn px-1 text-sm" aria-pressed={metronome} onClick={() => setMetronome(!metronome)}>♩ {metronome ? 'On' : 'Off'}</button>
         </div>
@@ -233,8 +247,8 @@ export default function App() {
           onEdit={correct}
           onDelete={e => setConfirm({ title: 'Delete entry?', lines: [describe(e)], yes: 'Delete', run: () => setLog(l => remove(l, e.id)) })} />
       )}
-      {panel === 'chart' && <Sheet title="Algorithm" onClose={() => setPanel(null)}><AlgorithmChart current={state.status === 'ended' ? null : state.box} /></Sheet>}
-      {panel === 'causes' && <Sheet title="Reversible causes" onClose={() => setPanel(null)}><Checklist kind="causes" log={log} onToggle={toggle} /></Sheet>}
+      {panel === 'algorithms' && <AlgorithmsSheet current={state.status === 'ended' ? null : state.box} banner={banner} onClose={() => setPanel(null)} />}
+      {panel === 'causes' && <Sheet title="Reversible causes" banner={banner} onClose={() => setPanel(null)}><Checklist kind="causes" log={log} onToggle={toggle} /></Sheet>}
       {panel === 'settings' && <SettingsSheet bpm={bpm} onBpm={setBpm} onClose={() => setPanel(null)} />}
       {confirm && <ConfirmBox {...confirm} onClose={() => setConfirm(null)} />}
     </div>
