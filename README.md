@@ -19,10 +19,10 @@ identify the guidelines referenced. The code, wording, icon and layout are origi
 ## Features
 
 - Code timers, 2-minute CPR cycle, epinephrine timer, alerts, metronome, compression fraction
-- Algorithm-driven prompts, one-tap logging, undo and time correction, dose warnings
+- Algorithm-driven prompts, one-tap logging with its own button for each action, a terminate button on the main screen, dose warnings
 - H's and T's and post-ROSC checklists
 - Algorithms tab: CodeRunner's own flowcharts for twelve algorithms (the arrest one highlights the current step) with links to the AHA originals, with the CPR and epinephrine timers kept in view. Add your own picture of each chart (or all at once, with files named after the app's titles); pictures stay on your device
-- Editable code report with PDF export
+- Print report: editable code report (correct or delete entries) with PDF export
 - Works offline once opened. No backend, no accounts; the record stays on the device
 
 Do not enter patient identifiers.

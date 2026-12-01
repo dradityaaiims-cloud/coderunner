@@ -29,7 +29,17 @@ export function Sheet({ title, onClose, action, banner, sidebar, children }: { t
   )
 }
 
-export function ActionsSheet({ state, log, onClose }: { state: CodeState; log: (d: Draft) => void; onClose: () => void }) {
+/** One main-screen button each; the hint says what is inside. */
+export const SECTIONS = [
+  { id: 'shock', label: '⚡ Shock', hint: 'record a shock', title: 'Record a shock' },
+  { id: 'drugs', label: 'Other drugs', hint: 'amio, other', title: 'Drugs' },
+  { id: 'access', label: 'IV / IO', hint: 'access placed', title: 'IV / IO access' },
+  { id: 'airway', label: 'Airway', hint: 'tube placed', title: 'Airway' },
+  { id: 'pulse', label: 'Pulse', hint: 'felt or not', title: 'Pulse check' },
+] as const
+export type Section = (typeof SECTIONS)[number]['id']
+
+export function ActionsSheet({ section, state, log, banner, onClose }: { section: Section; state: CodeState; log: (d: Draft) => void; banner?: ReactNode; onClose: () => void }) {
   const [lidoDose, setLidoDose] = useState('')
   const [name, setName] = useState('')
   const [dose, setDose] = useState('')
@@ -39,44 +49,57 @@ export function ActionsSheet({ state, log, onClose }: { state: CodeState; log: (
   const input = 'min-h-12 w-full min-w-0 border border-line bg-page px-3 text-base'
 
   return (
-    <Sheet title="Drugs, access, airway" onClose={onClose}>
-      <PillButton className="w-full" onClick={() => act({ type: 'drug', drug: 'amiodarone', dose: amioDose })}>Amiodarone {amioDose}</PillButton>
-      <div className="flex gap-2">
-        <input className={input} aria-label="Lidocaine dose" placeholder={`Lidocaine ${lido.low}–${lido.high} mg/kg: dose given`} value={lidoDose} onChange={e => setLidoDose(e.target.value)} />
-        <PillButton className="shrink-0" onClick={() => act({ type: 'drug', drug: 'lidocaine', dose: lidoDose.trim() })}>Log lidocaine</PillButton>
-      </div>
+    <Sheet title={SECTIONS.find(s => s.id === section)!.title} banner={banner} onClose={onClose}>
+      {section === 'drugs' && (
+        <>
+          <PillButton size="lg" className="w-full" onClick={() => act({ type: 'drug', drug: 'amiodarone', dose: amioDose })}>Amiodarone {amioDose}</PillButton>
+          <div className="flex gap-2">
+            <input className={input} aria-label="Lidocaine dose" placeholder={`Lidocaine ${lido.low}–${lido.high} mg/kg: dose given`} value={lidoDose} onChange={e => setLidoDose(e.target.value)} />
+            <PillButton className="shrink-0" onClick={() => act({ type: 'drug', drug: 'lidocaine', dose: lidoDose.trim() })}>Log lidocaine</PillButton>
+          </div>
 
-      <h3 className="pt-2 font-bold">Other drug (type the dose given)</h3>
-      <div className="grid grid-cols-2 gap-2">
-        {OTHER_MEDS.map(m => (
-          <button key={m.id} aria-pressed={name === m.id} className={`min-h-12 border px-3 py-2 text-left font-semibold hover:bg-subtle ${name === m.id ? 'border-4 border-ink bg-sidebar' : 'border-line'}`} onClick={() => setName(m.id)}>
-            {name === m.id ? '● ' : ''}{m.label}
-            <span className="block text-xs font-normal text-ink-3">{m.advice.value}</span>
-          </button>
-        ))}
-      </div>
-      <input className={input} aria-label="Drug name" placeholder="Drug name" value={name ? drugName(name) : ''} onChange={e => setName(e.target.value)} />
-      <input className={input} aria-label="Dose given" placeholder="Dose given" value={dose} onChange={e => setDose(e.target.value)} />
-      <PillButton className="w-full" disabled={!name.trim()} onClick={() => act({ type: 'drug', drug: canonicalDrug(name), dose: dose.trim() })}>Log other drug</PillButton>
-
-      <h3 className="pt-2 font-bold">Shock not logged at the check? (then correct its time in the Log)</h3>
-      <div className="grid grid-cols-4 gap-1">
-        {SHOCK.joulesQuickPick.value.map(j => <PillButton key={j} tone="treat" size="sm" onClick={() => act({ type: 'shock', joules: j })}>⚡ {j} J</PillButton>)}
-      </div>
-
-      <h3 className="pt-2 font-bold">Access and airway</h3>
-      <div className="grid grid-cols-2 gap-2">
-        <PillButton onClick={() => act({ type: 'access', route: 'IV' })}>IV access</PillButton>
-        <PillButton onClick={() => act({ type: 'access', route: 'IO' })}>IO access</PillButton>
-        <PillButton onClick={() => act({ type: 'airway', kind: 'Endotracheal tube' })}>Intubated (ETT)</PillButton>
-        <PillButton onClick={() => act({ type: 'airway', kind: 'Supraglottic' })}>Supraglottic airway</PillButton>
-        <PillButton onClick={() => act({ type: 'pulse', present: true })}>Pulse felt</PillButton>
-        <PillButton onClick={() => act({ type: 'pulse', present: false })}>No pulse</PillButton>
-      </div>
-      <p className="text-sm text-ink-3">With advanced airway: 1 breath every {CPR.breathEverySecWithAirway.value} s, continuous compressions. Without: {CPR.ratioNoAirway.value}.</p>
-
-      {state.status !== 'ended' && (
-        <PillButton tone="danger" className="w-full" onClick={() => act({ type: 'terminate' })}>■ Terminate / time of death…</PillButton>
+          <h3 className="pt-2 font-bold">Other drug (type the dose given)</h3>
+          <div className="grid grid-cols-2 gap-2">
+            {OTHER_MEDS.map(m => (
+              <button key={m.id} aria-pressed={name === m.id} className={`min-h-12 border px-3 py-2 text-left font-semibold hover:bg-subtle ${name === m.id ? 'border-4 border-ink bg-sidebar' : 'border-line'}`} onClick={() => setName(m.id)}>
+                {name === m.id ? '● ' : ''}{m.label}
+                <span className="block text-xs font-normal text-ink-3">{m.advice.value}</span>
+              </button>
+            ))}
+          </div>
+          <input className={input} aria-label="Drug name" placeholder="Drug name" value={name ? drugName(name) : ''} onChange={e => setName(e.target.value)} />
+          <input className={input} aria-label="Dose given" placeholder="Dose given" value={dose} onChange={e => setDose(e.target.value)} />
+          <PillButton className="w-full" disabled={!name.trim()} onClick={() => act({ type: 'drug', drug: canonicalDrug(name), dose: dose.trim() })}>Log other drug</PillButton>
+        </>
+      )}
+      {section === 'shock' && (
+        <>
+          <p>Tap the energy delivered. If it was given earlier, correct its time under Print report.</p>
+          <div className="grid grid-cols-2 gap-2">
+            {SHOCK.joulesQuickPick.value.map(j => <PillButton key={j} tone="treat" size="lg" onClick={() => act({ type: 'shock', joules: j })}>⚡ {j} J</PillButton>)}
+          </div>
+        </>
+      )}
+      {section === 'access' && (
+        <div className="grid grid-cols-2 gap-2">
+          <PillButton size="lg" onClick={() => act({ type: 'access', route: 'IV' })}>IV access</PillButton>
+          <PillButton size="lg" onClick={() => act({ type: 'access', route: 'IO' })}>IO access</PillButton>
+        </div>
+      )}
+      {section === 'airway' && (
+        <>
+          <div className="grid grid-cols-2 gap-2">
+            <PillButton size="lg" onClick={() => act({ type: 'airway', kind: 'Endotracheal tube' })}>Intubated (ETT)</PillButton>
+            <PillButton size="lg" onClick={() => act({ type: 'airway', kind: 'Supraglottic' })}>Supraglottic airway</PillButton>
+          </div>
+          <p className="text-sm text-ink-3">With advanced airway: 1 breath every {CPR.breathEverySecWithAirway.value} s, continuous compressions. Without: {CPR.ratioNoAirway.value}.</p>
+        </>
+      )}
+      {section === 'pulse' && (
+        <div className="grid grid-cols-2 gap-2">
+          <PillButton size="lg" onClick={() => act({ type: 'pulse', present: true })}>Pulse felt</PillButton>
+          <PillButton size="lg" onClick={() => act({ type: 'pulse', present: false })}>No pulse</PillButton>
+        </div>
       )}
     </Sheet>
   )

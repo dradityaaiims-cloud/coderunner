@@ -27,7 +27,7 @@ export function Header({ left, children }: { left?: ReactNode; children?: ReactN
           <span className="text-xl font-semibold">CodeRunner</span>
         </div>
       )}
-      <nav className="flex items-center gap-4">{children}</nav>
+      <nav className="flex items-center gap-2 sm:gap-4">{children}</nav>
     </header>
   )
 }

@@ -1,6 +1,6 @@
 /**
  * Event-sourced code record: the log is the only state, everything else is derived from it,
- * so undo, time edits and deletions need no special handling. Clinical values come from config.
+ * so time edits and deletions need no special handling. Clinical values come from config.
  */
 import {
   ALGORITHM, AMIODARONE, ANTIARRHYTHMIC, CPR, EPI_BOXES, EPINEPHRINE, LATE_SHOCKABLE_BOX, LIDOCAINE, SHOCK, SHOCKABLE, TIMING,
@@ -18,7 +18,7 @@ export type Draft =
   | { type: 'pulse'; present: boolean }
   | { type: 'check'; key: string; on: boolean }
 
-/** id is the order of entry (for undo); t is the editable clock time in epoch ms.
+/** id is the order of entry; t is the editable clock time in epoch ms.
  *  added / edited keep the record honest about entries made or changed afterwards. */
 export type Ev = Draft & { id: number; t: number; added?: boolean; edited?: boolean }
 
@@ -30,11 +30,6 @@ export const add = (log: Ev[], draft: Draft, t: number, added = false): Ev[] =>
 /** Change what an entry says (dose, energy, rhythm…), never its type, order or time. */
 export const editEntry = (log: Ev[], id: number, patch: Record<string, string | number>): Ev[] =>
   log.map(e => e.id === id ? { ...e, ...patch, type: e.type, id: e.id, t: e.t, edited: true } as Ev : e)
-
-export const undo = (log: Ev[]): Ev[] => {
-  const last = Math.max(...log.map(e => e.id))
-  return log.filter(e => e.id !== last)
-}
 
 export const remove = (log: Ev[], id: number): Ev[] => log.filter(e => e.id !== id || e.type === 'start')
 

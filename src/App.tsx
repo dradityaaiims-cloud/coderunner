@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { DISCLAIMER, DISCLAIMER_SHORT, EPINEPHRINE, GUIDELINE, SHOCK, SHOCKABLE, TIMING, type Rhythm } from './config/acls'
-import { add, ccf, editEntry, editTime, mmss, parseSaved, protocolJoules, remove, status, undo, warnings, type Draft, type Ev } from './engine/code'
+import { add, ccf, editEntry, editTime, mmss, parseSaved, protocolJoules, remove, status, warnings, type Draft, type Ev } from './engine/code'
 import { describe, type Details } from './engine/report'
 import { alarm, unlockAudio, useMetronome, useWakeLock } from './ui/device'
 import { AlgorithmsSheet } from './ui/Algorithms'
 import { ReportSheet } from './ui/Report'
-import { ActionsSheet, PostRoscChecklist, ReversibleCauses, Sheet, SettingsSheet } from './ui/Sheets'
+import { ActionsSheet, SECTIONS, type Section, PostRoscChecklist, ReversibleCauses, Sheet, SettingsSheet } from './ui/Sheets'
 import { Header, navLink, pill, PillButton } from './ui/components'
 
 const LOG_KEY = 'coderunner.log'
@@ -42,7 +42,7 @@ const CYCLE_LEVEL: typeof LEVEL = { ...LEVEL, due: ['border-brand bg-decide ring
 
 function Timer({ label, value, level }: { label: string; value: string; level: [string, string] }) {
   return (
-    <div className={`border-2 p-2 text-center ${level[0]}`}>
+    <div className={`border-2 p-2 text-center [@media(max-height:700px)]:p-0.5 ${level[0]}`}>
       <div className="text-sm font-semibold">{label}</div>
       <div className="text-5xl font-semibold tabular-nums [@media(max-height:700px)]:text-4xl">{value}</div>
       <div className="h-5 text-sm font-bold">{level[1]}</div>
@@ -57,7 +57,7 @@ const RHYTHMS: [Rhythm, string, string][] = [
   ['ROSC', 'ROSC', '♥ pulse back'],
 ]
 
-type Panel = 'actions' | 'report' | 'algorithms' | 'causes' | 'settings'
+type Panel = Section | 'report' | 'algorithms' | 'causes' | 'settings'
 type Confirm = { title: string; lines: string[]; yes: string; run: () => void }
 
 export default function App() {
@@ -122,12 +122,6 @@ export default function App() {
   })
 
   const lastEntry = log.reduce<Ev | null>((a, e) => (!a || e.id > a.id ? e : a), null)
-  const askUndo = () => {
-    if (!lastEntry) return
-    if (lastEntry.type !== 'start') return setLog(undo(log))
-    setConfirm({ title: 'Discard this code?', lines: ['The whole record will be erased.'], yes: 'Discard', run: clearRecord })
-  }
-
   if (state.status === 'idle') {
     const item = 'min-h-12 w-full border-b border-line-soft px-6 py-5 text-left text-base text-ink-2 hover:bg-subtle md:pl-8'
     return (
@@ -180,18 +174,19 @@ export default function App() {
       <Header left={
         <div>
           <div className="text-4xl font-semibold tabular-nums" aria-label="Time since code start">{mmss(view.elapsedMs)}</div>
-          <div className="text-xs text-ink-3">
-            Started {new Date(state.startT).toLocaleTimeString([], { hourCycle: 'h23' })} · {wakeLock ? 'screen stays on' : state.status === 'ended' ? 'ended' : '⚠ screen may sleep'}
+          <div className="text-xs whitespace-nowrap text-ink-3">
+            Started {new Date(state.startT).toLocaleTimeString([], { hourCycle: 'h23' })}<br />{wakeLock ? 'screen stays on' : state.status === 'ended' ? 'ended' : '⚠ screen may sleep'}
           </div>
         </div>
       }>
-        <button className={navLink} onClick={() => setPanel('settings')}>Settings</button>
+        {state.status !== 'ended' && <PillButton tone="danger" size="sm" className="!px-3 whitespace-nowrap max-[359px]:!px-2 max-[359px]:!text-xs" onClick={() => record({ type: 'terminate' })}>■ Terminate code</PillButton>}
+        <button className={`${navLink} min-w-10 !text-2xl`} aria-label="Settings" onClick={() => setPanel('settings')}>⚙</button>
       </Header>
 
-      <main className="flex-1 space-y-2 overflow-y-auto px-3 py-2">
+      <main className="flex flex-1 flex-col gap-2 overflow-y-auto px-3 py-2 *:shrink-0 [@media(max-height:700px)]:gap-1 [@media(max-height:700px)]:py-1">
         {!saved && <p role="alert" className="bg-brand p-2 font-bold text-white">‼ This record is NOT being saved on this device</p>}
         <div aria-live="assertive" className="space-y-2">
-          <p className="border-l-4 border-brand bg-sidebar p-3 text-2xl leading-tight font-semibold">{view.prompt}</p>
+          <p className="border-l-4 border-brand bg-sidebar p-3 text-2xl leading-tight font-semibold [@media(max-height:700px)]:p-2 [@media(max-height:700px)]:text-lg">{view.prompt}</p>
           {view.alerts.map(a => <p key={a} className="border border-treat-line bg-treat p-2 text-lg font-semibold">▲ {a}</p>)}
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -202,10 +197,26 @@ export default function App() {
         </div>
         <dl className="grid grid-cols-5 text-center">
           {[['Shocks', state.shocks], ['Epi', state.epiCount], ['Amio', state.amio], ['Lido', state.lido], ['CCF', fraction === null ? '–' : `${Math.round(fraction * 100)}%`]].map(([k, v]) => (
-            <div key={k}><dt className="text-xs text-ink-3">{k}</dt><dd className="text-2xl font-semibold tabular-nums">{v}</dd></div>
+            <div key={k}><dt className="text-xs text-ink-3">{k}</dt><dd className="text-2xl font-semibold tabular-nums [@media(max-height:700px)]:text-base">{v}</dd></div>
           ))}
         </dl>
         {lastEntry && <p className="text-sm text-ink-3">Last: {describe(lastEntry)} at {mmss(lastEntry.t - state.startT)}</p>}
+        {state.status !== 'ended' && (
+          // Grows into the free space, so the buttons are as large as the screen allows.
+          <section aria-label="Record what you do" className="flex !shrink-0 grow flex-col gap-1">
+            <h2 className="text-sm font-semibold text-ink-2 [@media(max-height:700px)]:sr-only">Tap to record what you do</h2>
+            <div className="grid grow auto-rows-fr grid-cols-3 gap-1">
+              <PillButton size="lg" className="!px-0.5 !text-base max-[359px]:!text-xs" tone={epiAlarm ? 'treat' : 'plain'} onClick={() => record({ type: 'drug', drug: 'epinephrine', dose: `${EPINEPHRINE.doseMg.value} mg` })}>
+                Epinephrine<span className="block text-xs font-normal">{epiAlarm ? `▲ ${epiAlarm} · ` : ''}give {EPINEPHRINE.doseMg.value} mg</span>
+              </PillButton>
+              {SECTIONS.map(s => (
+                <PillButton key={s.id} size="lg" className="!px-0.5 !text-base max-[359px]:!text-xs" onClick={() => setPanel(s.id)}>
+                  {s.label}<span className="block text-xs font-normal text-ink-3">{s.hint}</span>
+                </PillButton>
+              ))}
+            </div>
+          </section>
+        )}
         {state.status === 'rosc' && <PostRoscChecklist log={log} onToggle={toggle} />}
         <p className="pt-2 text-xs text-ink-3">{DISCLAIMER_SHORT}{!GUIDELINE.reviewedOn && ' Not clinically reviewed.'}</p>
       </main>
@@ -234,28 +245,21 @@ export default function App() {
         )}
         {live && (pause
           ? <PillButton tone="primary" size="lg" className="w-full" onClick={() => record({ type: 'resume' })}>▶ Resume CPR</PillButton>
-          : <PillButton tone="primary" size="lg" className="w-full" onClick={() => record({ type: 'pause' })}>⏸ Pause · check rhythm</PillButton>)}
+          : <PillButton tone="primary" size="lg" className="w-full" onClick={() => record({ type: 'pause' })}>⏸ Pause CPR · check rhythm</PillButton>)}
         {state.status === 'rosc' && <PillButton tone="primary" size="lg" className="w-full" onClick={() => record({ type: 'rearrest' })}>↺ Re-arrest · start CPR</PillButton>}
         {state.status === 'ended' && (
           <PillButton size="lg" className="w-full" onClick={() => setConfirm({ title: 'Start a new code?', lines: ['This record will be erased. Export the PDF first if you need it.'], yes: 'Erase and continue', run: clearRecord })}>New code…</PillButton>
         )}
-        {!live && <PillButton tone="primary" size="lg" className="w-full" onClick={() => setPanel('report')}>Report · edit · export PDF</PillButton>}
-        {state.status !== 'ended' && (
-          <div className="grid grid-cols-2 gap-2">
-            <PillButton size="lg" onClick={() => record({ type: 'drug', drug: 'epinephrine', dose: `${EPINEPHRINE.doseMg.value} mg` })}>Epi {EPINEPHRINE.doseMg.value} mg</PillButton>
-            <PillButton size="lg" onClick={() => setPanel('actions')}>Drugs · airway +</PillButton>
-          </div>
-        )}
-        <div className="grid grid-cols-5 gap-1 text-sm">
-          <PillButton size="sm" onClick={askUndo}>↶ Undo</PillButton>
-          <PillButton size="sm" onClick={() => setPanel('report')}>Report</PillButton>
-          <PillButton size="sm" onClick={() => setPanel('algorithms')}>Algos</PillButton>
-          <PillButton size="sm" onClick={() => setPanel('causes')}>H’s T’s</PillButton>
-          <PillButton size="sm" aria-pressed={metronome} onClick={() => { unlockAudio(); setMetronome(!metronome) }}>♩ {metronome ? 'On' : 'Off'}</PillButton>
-        </div>
+        {!live && <PillButton tone="primary" size="lg" className="w-full" onClick={() => setPanel('report')}>Print report</PillButton>}
+        <nav aria-label="References and report" className={`grid gap-1 ${live ? 'grid-cols-4' : 'grid-cols-2'}`}>
+          <PillButton size="sm" className="!px-0 !text-xs" onClick={() => setPanel('algorithms')}>Algorithms</PillButton>
+          <PillButton size="sm" className="!px-0 !text-xs" onClick={() => setPanel('causes')}>H’s &amp; T’s</PillButton>
+          {live && <PillButton size="sm" className={`!px-0 !text-xs ${metronome ? '!border-4 !border-ink !bg-sidebar' : ''}`} aria-pressed={metronome} onClick={() => { unlockAudio(); setMetronome(!metronome) }}>♩ Beat {metronome ? 'on' : 'off'}</PillButton>}
+          {live && <PillButton size="sm" className="!px-0 !text-xs" onClick={() => setPanel('report')}>Print report</PillButton>}
+        </nav>
       </footer>
 
-      {panel === 'actions' && <ActionsSheet state={state} log={record} onClose={() => setPanel(null)} />}
+      {SECTIONS.some(s => s.id === panel) && <ActionsSheet section={panel as Section} state={state} log={record} banner={banner} onClose={() => setPanel(null)} />}
       {panel === 'report' && (
         <ReportSheet log={log} details={details} now={time} onClose={() => setPanel(null)}
           onDetails={(k, v) => setDetails(d => ({ ...d, [k]: v }))}

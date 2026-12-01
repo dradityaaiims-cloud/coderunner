@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { add, ccf, derive, editTime, parseSaved, remove, status, undo, warnings, type Draft, type Ev } from './code'
+import { add, ccf, derive, editTime, parseSaved, remove, status, warnings, type Draft, type Ev } from './code'
 
 const T0 = 1_000_000_000
 const at = (sec: number) => T0 + sec * 1000
@@ -249,19 +249,7 @@ describe('late entries', () => {
   })
 })
 
-describe('undo and edit', () => {
-  it('undo removes the last logged entry and restores state', () => {
-    const before = code([10, vf])
-    const after = add(before, shock, at(12))
-    expect(undo(after)).toEqual(before)
-    expect(derive(undo(after)).box).toBe(3)
-  })
-
-  it('undo removes the newest entry even if an older one was edited to a later time', () => {
-    const log = editTime(code([10, epi], [20, shock]), 2, at(30), at(60))
-    expect(undo(log).map(e => e.type)).toEqual(['start', 'drug'])
-  })
-
+describe('editing the record', () => {
   it('editing a time re-orders the log and recalculates', () => {
     const log = editTime(code([10, epi], [200, epi]), 3, at(100), at(300))
     expect(status(log, at(300)).epi.sinceMs).toBe(200_000)
