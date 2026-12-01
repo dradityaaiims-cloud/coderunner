@@ -5,8 +5,6 @@ import { buildReport, canonicalDrug, clock, clockToMs, describe, DETAIL_FIELDS, 
 import { PillButton } from './components'
 import { Sheet } from './Sheets'
 
-const input = 'min-h-12 w-full min-w-0 border border-line bg-page px-3 text-base'
-
 /** Form values are all strings; toDraft turns them into a log entry. */
 type Form = Record<string, string>
 
@@ -33,8 +31,8 @@ function toDraft(type: string, f: Form): Draft | null {
 
 function Choose({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
   return (
-    <label className="block text-sm text-ink-2">{label}
-      <select className={input} value={value} onChange={e => onChange(e.target.value)}>
+    <label className="block space-y-1 text-sm text-on-surface-variant">{label}
+      <select className="field" value={value} onChange={e => onChange(e.target.value)}>
         {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
       </select>
     </label>
@@ -43,8 +41,8 @@ function Choose({ label, value, options, onChange }: { label: string; value: str
 
 function Text({ label, value, onChange, ...rest }: { label: string; value: string; onChange: (v: string) => void; inputMode?: 'numeric'; type?: string; step?: number }) {
   return (
-    <label className="block text-sm text-ink-2">{label}
-      <input className={input} value={value} onChange={e => onChange(e.target.value)} {...rest} />
+    <label className="block space-y-1 text-sm text-on-surface-variant">{label}
+      <input className="field" value={value} onChange={e => onChange(e.target.value)} {...rest} />
     </label>
   )
 }
@@ -91,11 +89,11 @@ function EntryForm({ entry, startT, onSave, onDelete }: {
   }
 
   return (
-    <div className="space-y-2 bg-sidebar p-3">
+    <div className="animate-rise space-y-3 bg-surface-container p-3">
       {!entry && <Choose label="What happened" value={type} options={KINDS} onChange={setType} />}
       <Text label="Clock time" type="time" step={1} value={time} onChange={setTime} />
       <Fields type={type} form={form} set={(k, v) => setForm(f => ({ ...f, [k]: v }))} />
-      {error && <p role="alert" className="font-bold text-brand">‼ {error}</p>}
+      {error && <p role="alert" className="font-bold text-error">‼ {error}</p>}
       <div className="flex gap-2">
         <PillButton tone="primary" className="flex-1" onClick={save}>{entry ? 'Save changes' : 'Add to record'}</PillButton>
         {onDelete && <PillButton tone="danger" onClick={onDelete}>Delete</PillButton>}
@@ -121,23 +119,23 @@ export function ReportSheet({ log, details, now, onDetails, onAdd, onEdit, onDel
 
   return (
     <Sheet title="Code report" onClose={onClose}
-      action={<PillButton tone="primary" size="lg" className="w-full" onClick={pdf}>Export PDF</PillButton>}>
-      {message && <p role="alert" className="bg-brand p-2 font-bold text-white">‼ {message}</p>}
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
-        {report.summary.map(([k, v]) => <div key={k} className="contents"><dt className="text-ink-3">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
+      action={<PillButton tone="primary" size="lg" icon="print" className="w-full" onClick={pdf}>Export PDF</PillButton>}>
+      {message && <p role="alert" className="rounded-xl bg-error p-3 font-bold text-on-error">‼ {message}</p>}
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-2xl bg-surface-container p-4">
+        {report.summary.map(([k, v]) => <div key={k} className="contents"><dt className="text-on-surface-variant">{k}</dt><dd className="font-medium">{v}</dd></div>)}
       </dl>
 
-      <h3 className="pt-3 text-lg font-bold">Timeline</h3>
-      <p className="text-sm text-ink-3">Tap an entry to correct it. Entries added or changed here are marked in the PDF.</p>
-      <ol className="border-t border-line">
+      <h3 className="pt-3 text-xl font-medium">Timeline</h3>
+      <p className="text-sm text-on-surface-variant">Tap an entry to correct it. Entries added or changed here are marked in the PDF.</p>
+      <ol className="overflow-hidden rounded-2xl border border-outline-variant bg-surface-lowest">
         {report.timeline.map(row => {
           const entry = log.find(e => e.id === row.id)!
           return (
-            <li key={row.id}>
-              <button className="flex min-h-12 w-full items-center gap-3 border-b border-line px-3 py-1 text-left hover:bg-subtle" aria-expanded={open === row.id} onClick={() => setOpen(open === row.id ? null : row.id)}>
+            <li key={row.id} className="border-b border-outline-variant last:border-0">
+              <button className="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left" aria-expanded={open === row.id} onClick={() => setOpen(open === row.id ? null : row.id)}>
                 <span className="w-14 shrink-0 tabular-nums">{row.elapsed}</span>
-                <span className="flex-1">{describe(entry)}{row.mark && <span className="block text-xs font-semibold text-ink-2">✎ {row.mark}</span>}</span>
-                <span className="shrink-0 text-sm text-ink-3 tabular-nums">{row.clock}</span>
+                <span className="flex-1">{describe(entry)}{row.mark && <span className="block text-xs font-medium text-on-surface-variant">✎ {row.mark}</span>}</span>
+                <span className="shrink-0 text-sm text-on-surface-variant tabular-nums">{row.clock}</span>
               </button>
               {open === row.id && (
                 <EntryForm entry={entry} startT={report.startT}
@@ -148,14 +146,14 @@ export function ReportSheet({ log, details, now, onDetails, onAdd, onEdit, onDel
           )
         })}
       </ol>
-      <PillButton className="w-full" aria-expanded={adding} onClick={() => setAdding(!adding)}>{adding ? '− Cancel adding' : '+ Add a missed entry'}</PillButton>
+      <PillButton tone="tonal" icon={adding ? 'close' : 'add'} className="w-full" aria-expanded={adding} onClick={() => setAdding(!adding)}>{adding ? 'Cancel adding' : 'Add a missed entry'}</PillButton>
       {adding && <EntryForm startT={report.startT} onSave={(draft, t) => { onAdd(draft, t); setAdding(false) }} />}
 
-      <h3 className="pt-3 text-lg font-bold">Details missed during the code</h3>
-      <p className="border border-treat-line bg-treat p-2 text-sm font-semibold">⚠ No patient identifiers (name, MRN, date of birth, bed-linked identity).</p>
+      <h3 className="pt-3 text-xl font-medium">Details missed during the code</h3>
+      <p className="rounded-xl bg-warning-container p-3 text-sm font-medium text-on-warning-container">⚠ No patient identifiers (name, MRN, date of birth, bed-linked identity).</p>
       {DETAIL_FIELDS.map(k => (
-        <label key={k} className="block text-sm text-ink-2">{k}
-          <textarea className={`${input} py-3`} rows={k === 'Notes' ? 4 : 1} value={details[k] ?? ''} onChange={e => onDetails(k, e.target.value)} />
+        <label key={k} className="block space-y-1 text-sm text-on-surface-variant">{k}
+          <textarea className="field py-3" rows={k === 'Notes' ? 4 : 1} value={details[k] ?? ''} onChange={e => onDetails(k, e.target.value)} />
         </label>
       ))}
     </Sheet>

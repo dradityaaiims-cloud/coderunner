@@ -2,7 +2,8 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
-import { defineConfig, type Plugin } from 'vite'
+import type { Plugin } from 'vite'
+import { defineConfig } from 'vitest/config'
 
 /** Emits a service worker that precaches every built file, so the app opens with no network.
  *  A new version takes over only after the app is fully closed, never in the middle of a code. */
@@ -29,5 +30,6 @@ export default defineConfig({
   base: './', // relative paths so the build works under a GitHub Pages sub-path
   plugins: [react(), tailwindcss(), offline()],
   server: { port: 5173, strictPort: true },
+  test: { css: true }, // lets ui/theme.test.ts read the colour tokens from index.css
   build: { chunkSizeWarningLimit: 800 }, // everything is precached once; the PDF library is the bulk
 })

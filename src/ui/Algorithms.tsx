@@ -5,6 +5,7 @@ import { deleteImage, loadImage, saveImage } from './images'
 import { pill, PillButton, SidebarTabs } from './components'
 import { ArrestFlowchart, Flowchart } from './Flowchart'
 import { Sheet } from './Sheets'
+import { Icon } from './icons'
 
 // Charts in private-charts/ are built into local copies only: the folder is git-ignored, so the public build has none.
 const BUILT_IN = new Map(Object.entries(import.meta.glob<string>('../../private-charts/*.{jpg,jpeg,png}', { eager: true, query: '?url', import: 'default' }))
@@ -48,10 +49,10 @@ function MyChart({ algorithm }: { algorithm: ReferenceAlgorithm }) {
 
   return (
     <section className="space-y-3">
-      {error && <p role="alert" className="bg-brand p-2 font-bold text-white">‼ {error}</p>}
+      {error && <p role="alert" className="rounded-xl bg-error p-3 font-bold text-on-error">‼ {error}</p>}
       {shown ? (
         <>
-          <div className="overflow-auto border border-line-soft">
+          <div className="overflow-auto rounded-2xl border border-outline-variant bg-surface-lowest">
             <button className="block w-full" aria-pressed={zoom} aria-label={zoom ? 'Zoom out' : 'Zoom in'} onClick={() => setZoom(!zoom)}>
               <img src={shown} alt={algorithm.chart} className={zoom ? 'w-[250%] max-w-none' : 'w-full'} />
             </button>
@@ -61,7 +62,7 @@ function MyChart({ algorithm }: { algorithm: ReferenceAlgorithm }) {
       ) : (
         <>
           {picker}
-          <p className="text-center text-sm text-ink-3">Stays on this device. No patient information.</p>
+          <p className="text-center text-sm text-on-surface-variant">Stays on this device. No patient information.</p>
         </>
       )}
     </section>
@@ -69,10 +70,10 @@ function MyChart({ algorithm }: { algorithm: ReferenceAlgorithm }) {
 }
 
 function AhaLink({ href, children }: { href: string; children: ReactNode }) {
-  return <a className="flex min-h-12 items-center text-link underline" href={href} target="_blank" rel="noreferrer">{children} ↗</a>
+  return <a className="state flex min-h-12 items-center gap-3 rounded-full border border-outline-variant bg-surface-lowest px-5 text-sm font-medium text-link" href={href} target="_blank" rel="noreferrer"><span className="flex-1">{children}</span><Icon name="external" className="size-5" /></a>
 }
 
-const HospitalWarning = () => <p className="border border-treat-line bg-treat p-2 font-semibold">▲ Out-of-hospital only</p>
+const HospitalWarning = () => <p className="rounded-xl bg-warning-container p-3 font-medium text-on-warning-container">▲ Out-of-hospital only</p>
 
 /** Adds many pictures at once; each file must be named after its chart. */
 function AddAll() {
@@ -100,7 +101,7 @@ function AddAll() {
           void add(files)
         }} />
       </label>
-      {message && <p role="status" className="bg-sidebar p-2 text-sm">{message}</p>}
+      {message && <p role="status" className="rounded-xl bg-surface-container p-3 text-sm">{message}</p>}
     </>
   )
 }
@@ -122,8 +123,10 @@ export function AlgorithmsSheet({ current, banner, onClose }: { current: BoxId |
   return (
     <Sheet title={open ? open.title : 'Algorithms'} banner={banner} onClose={onClose}
       sidebar={<SidebarTabs label="Algorithm groups" tabs={tabs} active={tab} onSelect={show} />}
-      action={open && <PillButton className="w-full" onClick={() => setOpenId(null)}>← Back to list</PillButton>}>
-      <div ref={top} className="scroll-mt-8 space-y-4">
+      action={open && <PillButton icon="back" className="w-full" onClick={() => setOpenId(null)}>Back to list</PillButton>}>
+      <div ref={top} className="scroll-mt-8">
+      {/* Keyed so each view fades in. */}
+      <div key={openId ?? tab} className="animate-fade space-y-4">
         {open ? (
           <>
             {open.outOfHospital && <HospitalWarning />}
@@ -141,15 +144,20 @@ export function AlgorithmsSheet({ current, banner, onClose }: { current: BoxId |
           : (
             <>
               {REFERENCE_ALGORITHMS.filter(a => a.group === tab).map(a => (
-                <button key={a.id} className="flex min-h-14 w-full flex-col items-start justify-center gap-1 border-b border-line px-2 py-4 text-left hover:bg-subtle" onClick={() => setOpenId(a.id)}>
-                  <span className="text-lg">{a.title}</span>
-                  {a.outOfHospital && <span className="text-sm font-semibold text-brand">▲ Out-of-hospital only</span>}
+                <button key={a.id} className="flex min-h-16 w-full items-center gap-4 rounded-2xl bg-surface-container px-4 py-3 text-left" onClick={() => setOpenId(a.id)}>
+                  <Icon name="flow" className="size-6 text-primary" />
+                  <span className="flex flex-1 flex-col gap-1">
+                    <span>{a.title}</span>
+                    {a.outOfHospital && <span className="text-sm font-medium text-primary">▲ Out-of-hospital only</span>}
+                  </span>
+                  <Icon name="next" className="size-5 text-on-surface-variant" />
                 </button>
               ))}
               {BUILT_IN.size < REFERENCE_ALGORITHMS.length && <AddAll />}
               <AhaLink href={ALGORITHMS_URL}>All AHA algorithms</AhaLink>
             </>
           )}
+      </div>
       </div>
     </Sheet>
   )

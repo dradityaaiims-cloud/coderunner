@@ -3,19 +3,23 @@ import { Fragment, useEffect, useRef, type ReactNode } from 'react'
 import { ALGORITHM, type BoxId } from '../config/acls'
 import type { FlowNode } from '../config/algorithms'
 
-const TONE = { step: 'border-step-line bg-step', treat: 'border-treat-line bg-treat', info: 'border-line bg-subtle' }
+const TONE = {
+  step: 'border-success/50 bg-success-container text-on-success-container',
+  treat: 'border-warning/50 bg-warning-container text-on-warning-container',
+  info: 'border-outline-variant bg-surface-container',
+}
 const HEXAGON = 'polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%)'
 
 const Arrow = () => (
   <div aria-hidden className="flex flex-col items-center">
-    <div className="h-3 w-0.5 bg-ink-2" />
-    <div className="border-x-[6px] border-t-8 border-x-transparent border-t-ink-2" />
+    <div className="h-3 w-0.5 bg-outline" />
+    <div className="border-x-[6px] border-t-8 border-x-transparent border-t-outline" />
   </div>
 )
 
 function Box({ tone, title, items, children }: { tone: keyof typeof TONE; title?: string; items?: string[]; children?: ReactNode }) {
   return (
-    <div className={`w-full rounded-lg border-2 p-2 text-center break-words ${TONE[tone]}`}>
+    <div className={`w-full rounded-xl border p-2 text-center break-words ${TONE[tone]}`}>
       {children}
       {title && <p className="font-bold leading-snug">{title}</p>}
       {!!items?.length && <ul className={`text-sm leading-snug ${items.length > 1 ? 'mt-1 list-disc space-y-0.5 pl-4 text-left' : 'mt-1'}`}>{items.map(i => <li key={i}>{i}</li>)}</ul>}
@@ -27,10 +31,10 @@ function Decision({ title, items }: { title: string; items?: string[] }) {
   return (
     <div className="w-full">
       {/* Two clipped layers draw the border of the hexagon. */}
-      <div className="bg-decide-line p-0.5" style={{ clipPath: HEXAGON }}>
-        <p className="bg-decide px-5 py-2 text-center font-bold leading-snug" style={{ clipPath: HEXAGON }}>{title}</p>
+      <div className="bg-primary p-0.5" style={{ clipPath: HEXAGON }}>
+        <p className="bg-primary-container px-5 py-2 text-center font-bold leading-snug text-on-primary-container" style={{ clipPath: HEXAGON }}>{title}</p>
       </div>
-      {!!items?.length && <ul className="mt-1 list-disc border border-decide-line bg-decide py-1 pr-2 pl-6 text-sm">{items.map(i => <li key={i}>{i}</li>)}</ul>}
+      {!!items?.length && <ul className="mt-1 list-disc rounded-xl bg-primary-container py-1 text-on-primary-container pr-2 pl-6 text-sm">{items.map(i => <li key={i}>{i}</li>)}</ul>}
     </div>
   )
 }
@@ -41,9 +45,9 @@ function Branches({ paths }: { paths: { label: string; body: ReactNode; nested: 
   return (
     <div className={`grid w-full gap-2 ${sideBySide ? 'grid-cols-2' : 'grid-cols-1'}`}>
       {paths.map(p => (
-        <section key={p.label} aria-label={p.label} className={`flex flex-col items-center ${sideBySide ? '' : 'border-l-4 border-decide-line pl-2'}`}>
+        <section key={p.label} aria-label={p.label} className={`flex flex-col items-center ${sideBySide ? '' : 'border-l-4 border-primary/40 pl-2'}`}>
           <Arrow />
-          <h4 className="py-1 text-center text-sm font-bold text-brand">{p.label}</h4>
+          <h4 className="py-1 text-center text-sm font-bold text-primary">{p.label}</h4>
           {p.body}
         </section>
       ))}
@@ -78,9 +82,9 @@ export function ArrestFlowchart({ current }: { current: BoxId | null }) {
     const { kind, chart } = ALGORITHM[id]
     const now = current === id
     return (
-      <div ref={now ? here : undefined} aria-current={now ? 'step' : undefined} className={`w-full rounded-lg ${now ? 'ring-4 ring-brand' : ''}`}>
+      <div ref={now ? here : undefined} aria-current={now ? 'step' : undefined} className={`w-full rounded-xl ${now ? 'ring-4 ring-primary' : ''}`}>
         <Box tone={kind === 'shock' || kind === 'epiAsap' ? 'treat' : kind === 'decide' ? 'info' : 'step'} title={chart[0]} items={chart.slice(1)}>
-          <p className={`text-xs font-bold ${now ? 'text-brand' : 'text-ink-2'}`}>{now ? '▶ Now · ' : ''}{id === 'POST_ROSC' ? 'After ROSC' : `Box ${id}`}</p>
+          <p className={`text-xs font-bold ${now ? 'text-primary' : ''}`}>{now ? '▶ Now · ' : ''}{id === 'POST_ROSC' ? 'After ROSC' : `Box ${id}`}</p>
         </Box>
       </div>
     )
@@ -98,16 +102,16 @@ export function ArrestFlowchart({ current }: { current: BoxId | null }) {
     <Decision title="Rhythm shockable?" />,
     <div className="grid w-full grid-cols-2 items-start gap-2">
       <section aria-label="Shockable path">
-        <h4 className="text-center text-sm font-bold text-brand">Yes: VF / pVT</h4>
+        <h4 className="text-center text-sm font-bold text-primary">Yes: VF / pVT</h4>
         {column(box(3), box(4), check(4), box(5), box(6), check(6), box(7), box(8), check(8))}
       </section>
       <section aria-label="Non-shockable path">
-        <h4 className="text-center text-sm font-bold text-brand">No: asystole / PEA</h4>
+        <h4 className="text-center text-sm font-bold text-primary">No: asystole / PEA</h4>
         {column(box(9), box(10), check(10), box(11), check(11))}
       </section>
     </div>,
     box(12),
     box('POST_ROSC'),
-    <p className="text-center text-sm text-ink-3">ROSC found at any check goes to post–cardiac arrest care.</p>,
+    <p className="text-center text-sm text-on-surface-variant">ROSC found at any check goes to post–cardiac arrest care.</p>,
   )
 }
