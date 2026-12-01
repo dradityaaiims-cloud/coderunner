@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { BoxId } from '../config/acls'
 import { ALGORITHM_GROUPS, ALGORITHMS_URL, matchChart, REFERENCE_ALGORITHMS, type ReferenceAlgorithm } from '../config/algorithms'
 import { deleteImage, loadImage, saveImage } from './images'
 import { pill, PillButton, SidebarTabs } from './components'
-import { AlgorithmChart, Sheet } from './Sheets'
+import { ArrestFlowchart, Flowchart } from './Flowchart'
+import { Sheet } from './Sheets'
 
 // Charts in private-charts/ are built into local copies only: the folder is git-ignored, so the public build has none.
 const BUILT_IN = new Map(Object.entries(import.meta.glob<string>('../../private-charts/*.{jpg,jpeg,png}', { eager: true, query: '?url', import: 'default' }))
@@ -13,7 +14,7 @@ const BUILT_IN = new Map(Object.entries(import.meta.glob<string>('../../private-
   }))
 
 /** The chart picture: the user's own copy from this device, else the built-in one. Tap to zoom. */
-function MyChart({ algorithm, fallback }: { algorithm: ReferenceAlgorithm; fallback?: ReactNode }) {
+function MyChart({ algorithm }: { algorithm: ReferenceAlgorithm }) {
   const [url, setUrl] = useState<string | null>(null)
   const [zoom, setZoom] = useState(false)
   const [version, setVersion] = useState(0)
@@ -59,7 +60,6 @@ function MyChart({ algorithm, fallback }: { algorithm: ReferenceAlgorithm; fallb
         </>
       ) : (
         <>
-          {fallback}
           {picker}
           <p className="text-center text-sm text-ink-3">Stays on this device. No patient information.</p>
         </>
@@ -115,23 +115,27 @@ export function AlgorithmsSheet({ current, banner, onClose }: { current: BoxId |
   const open = REFERENCE_ALGORITHMS.find(a => a.id === openId)
   const tabs: { id: Tab; label: string }[] = [...(current === null ? [] : [{ id: 'now' as const, label: `▶ Box ${current === 'POST_ROSC' ? 'ROSC' : current}` }]), ...ALGORITHM_GROUPS]
   const show = (next: Tab) => { setTab(next); setOpenId(null) }
+  // Scroll to the top only when the view changes; the Now view scrolls itself to the current step.
+  const top = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (openId || tab !== 'now') top.current?.scrollIntoView({ block: 'start' }) }, [openId, tab])
 
   return (
     <Sheet title={open ? open.title : 'Algorithms'} banner={banner} onClose={onClose}
       sidebar={<SidebarTabs label="Algorithm groups" tabs={tabs} active={tab} onSelect={show} />}
       action={open && <PillButton className="w-full" onClick={() => setOpenId(null)}>← Back to list</PillButton>}>
-      {/* A new key resets the scroll position when the view changes. */}
-      <div key={openId ?? tab} ref={el => el?.parentElement?.parentElement?.scrollTo(0, 0)} className="space-y-3">
+      <div ref={top} className="scroll-mt-8 space-y-4">
         {open ? (
           <>
             {open.outOfHospital && <HospitalWarning />}
             <AhaLink href={open.url}>Open official chart on AHA website</AhaLink>
+            {open.flow ? <Flowchart flow={open.flow} /> : <ArrestFlowchart current={current} />}
             <MyChart key={open.id} algorithm={open} />
           </>
         ) : tab === 'now' ? (
           <>
             <AhaLink href={ARREST.url}>Open official chart on AHA website</AhaLink>
-            <MyChart algorithm={ARREST} fallback={<AlgorithmChart current={current} />} />
+            <ArrestFlowchart current={current} />
+            <MyChart algorithm={ARREST} />
           </>
         )
           : (

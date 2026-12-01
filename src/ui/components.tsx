@@ -50,5 +50,5 @@ export function SidebarTabs<T extends string>({ label, tabs, active, onSelect }:
 }
 
 export function ContentPane({ children }: { children: ReactNode }) {
-  return <div className="min-w-0 flex-1 overflow-y-auto bg-page"><div className="mx-auto max-w-3xl space-y-4 p-4 md:p-8">{children}</div></div>
+  return <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-page"><div className="mx-auto max-w-3xl space-y-4 p-4 md:p-8">{children}</div></div>
 }

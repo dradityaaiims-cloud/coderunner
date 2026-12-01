@@ -5,7 +5,7 @@ import { describe, type Details } from './engine/report'
 import { alarm, unlockAudio, useMetronome, useWakeLock } from './ui/device'
 import { AlgorithmsSheet } from './ui/Algorithms'
 import { ReportSheet } from './ui/Report'
-import { ActionsSheet, Checklist, Sheet, SettingsSheet } from './ui/Sheets'
+import { ActionsSheet, PostRoscChecklist, ReversibleCauses, Sheet, SettingsSheet } from './ui/Sheets'
 import { Header, navLink, pill, PillButton } from './ui/components'
 
 const LOG_KEY = 'coderunner.log'
@@ -77,10 +77,12 @@ export default function App() {
   }, [])
   useEffect(() => setSaved(write(LOG_KEY, JSON.stringify(log)) && write(DETAILS_KEY, JSON.stringify(details))), [log, details])
   useEffect(() => { write(BPM_KEY, String(bpm)) }, [bpm])
-  // Any tap re-unlocks audio, e.g. after the page was reloaded in the middle of a code.
+  // Any tap re-unlocks audio, e.g. after a reload or a phone call in the middle of a code.
+  // Touch "pointerdown" does not count as a user gesture on phones; these events do.
   useEffect(() => {
-    document.addEventListener('pointerdown', unlockAudio)
-    return () => document.removeEventListener('pointerdown', unlockAudio)
+    const events = ['pointerup', 'touchend', 'keydown', 'visibilitychange']
+    events.forEach(name => document.addEventListener(name, unlockAudio))
+    return () => events.forEach(name => document.removeEventListener(name, unlockAudio))
   }, [])
 
   // "now" can lag a just-logged event by one tick.
@@ -204,7 +206,7 @@ export default function App() {
           ))}
         </dl>
         {lastEntry && <p className="text-sm text-ink-3">Last: {describe(lastEntry)} at {mmss(lastEntry.t - state.startT)}</p>}
-        {state.status === 'rosc' && <Checklist kind="postRosc" log={log} onToggle={toggle} />}
+        {state.status === 'rosc' && <PostRoscChecklist log={log} onToggle={toggle} />}
         <p className="pt-2 text-xs text-ink-3">{DISCLAIMER_SHORT}{!GUIDELINE.reviewedOn && ' Not clinically reviewed.'}</p>
       </main>
 
@@ -249,7 +251,7 @@ export default function App() {
           <PillButton size="sm" onClick={() => setPanel('report')}>Report</PillButton>
           <PillButton size="sm" onClick={() => setPanel('algorithms')}>Algos</PillButton>
           <PillButton size="sm" onClick={() => setPanel('causes')}>H’s T’s</PillButton>
-          <PillButton size="sm" aria-pressed={metronome} onClick={() => setMetronome(!metronome)}>♩ {metronome ? 'On' : 'Off'}</PillButton>
+          <PillButton size="sm" aria-pressed={metronome} onClick={() => { unlockAudio(); setMetronome(!metronome) }}>♩ {metronome ? 'On' : 'Off'}</PillButton>
         </div>
       </footer>
 
@@ -262,7 +264,7 @@ export default function App() {
           onDelete={e => setConfirm({ title: 'Delete entry?', lines: [describe(e)], yes: 'Delete', run: () => setLog(l => remove(l, e.id)) })} />
       )}
       {panel === 'algorithms' && <AlgorithmsSheet current={state.status === 'ended' ? null : state.box} banner={banner} onClose={() => setPanel(null)} />}
-      {panel === 'causes' && <Sheet title="Reversible causes" banner={banner} onClose={() => setPanel(null)}><Checklist kind="causes" log={log} onToggle={toggle} /></Sheet>}
+      {panel === 'causes' && <Sheet title="Reversible causes" banner={banner} onClose={() => setPanel(null)}><ReversibleCauses /></Sheet>}
       {panel === 'settings' && <SettingsSheet bpm={bpm} onBpm={setBpm} onClose={() => setPanel(null)} />}
       {confirm && <ConfirmBox {...confirm} onClose={() => setConfirm(null)} />}
     </div>

@@ -21,7 +21,7 @@ identify the guidelines referenced. The code, wording, icon and layout are origi
 - Code timers, 2-minute CPR cycle, epinephrine timer, alerts, metronome, compression fraction
 - Algorithm-driven prompts, one-tap logging, undo and time correction, dose warnings
 - H's and T's and post-ROSC checklists
-- Algorithms tab: the arrest chart picture with the current box number (a built-in highlighted diagram until you add the picture), plus twelve grouped chart slots, with the CPR and epinephrine timers kept in view. Add your own picture of each chart (or all at once, with files named after the app's titles); pictures stay on your device
+- Algorithms tab: CodeRunner's own flowcharts for twelve algorithms (the arrest one highlights the current step) with links to the AHA originals, with the CPR and epinephrine timers kept in view. Add your own picture of each chart (or all at once, with files named after the app's titles); pictures stay on your device
 - Editable code report with PDF export
 - Works offline once opened. No backend, no accounts; the record stays on the device
 
@@ -60,7 +60,7 @@ The app does not list rule statuses on screen; read them in the config file.
 
 ### Reference algorithms
 
-[`src/config/algorithms.ts`](src/config/algorithms.ts) lists the twelve charts on the Algorithms tab. AHA artwork is not included
+[`src/config/algorithms.ts`](src/config/algorithms.ts) holds the flowcharts, written for CodeRunner from the 2025 AHA charts: check each against the chart named in its `chart` field. AHA artwork is not included
 in this repository; do not commit it without written permission.
 Each chart screen links to the AHA's own PDF (`url`), which needs internet; when the AHA revises a chart, update its file name there.
 

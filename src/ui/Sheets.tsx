@@ -3,8 +3,9 @@ import * as config from '../config/acls'
 import type { CodeState, Draft, Ev } from '../engine/code'
 import { canonicalDrug, drugName } from '../engine/report'
 import { ContentPane, pill, PillButton } from './components'
+import { alarm, unlockAudio } from './device'
 
-const { ALGORITHM, AMIODARONE, DISCLAIMER, GUIDELINE, LIDOCAINE, OTHER_MEDS, POST_ROSC, REVERSIBLE_CAUSES, ROSC_SIGNS, SHOCK, SOURCES, CPR } = config
+const { AMIODARONE, DISCLAIMER, GUIDELINE, LIDOCAINE, OTHER_MEDS, POST_ROSC, REVERSIBLE_CAUSES, ROSC_SIGNS, SHOCK, SOURCES, CPR } = config
 
 export function Sheet({ title, onClose, action, banner, sidebar, children }: { title: string; onClose: () => void; action?: ReactNode; banner?: ReactNode; sidebar?: ReactNode; children: ReactNode }) {
   return (
@@ -91,60 +92,26 @@ function CheckItem({ id, label, log, onToggle }: { id: string; label: string; lo
   )
 }
 
-export function Checklist({ kind, log, onToggle }: { kind: 'causes' | 'postRosc'; log: Ev[]; onToggle: (key: string, on: boolean) => void }) {
-  if (kind === 'causes') {
-    return (
-      <>
-        {(['H', 'T'] as const).map(letter => (
-          <section key={letter} className="space-y-1">
-            <h3 className="font-bold">{letter}’s</h3>
-            {REVERSIBLE_CAUSES.value[letter].map(c => <CheckItem key={c} id={c} label={c} log={log} onToggle={onToggle} />)}
-          </section>
-        ))}
-      </>
-    )
-  }
+export function ReversibleCauses() {
+  return (
+    <>
+      {(['H', 'T'] as const).map(letter => (
+        <section key={letter}>
+          <h3 className="text-lg font-bold">{letter}’s</h3>
+          <ul className="list-disc space-y-1 pl-6 text-lg">{REVERSIBLE_CAUSES.value[letter].map(c => <li key={c}>{c}</li>)}</ul>
+        </section>
+      ))}
+    </>
+  )
+}
+
+export function PostRoscChecklist({ log, onToggle }: { log: Ev[]; onToggle: (key: string, on: boolean) => void }) {
   return (
     <section className="space-y-1">
       <h3 className="font-bold">Post-arrest care</h3>
       {POST_ROSC.map(r => <CheckItem key={r.value} id={r.value} label={r.value} log={log} onToggle={onToggle} />)}
       <p className="pt-2 text-sm text-ink-3">Signs of ROSC: {ROSC_SIGNS.map(r => r.value).join('; ')}.</p>
     </section>
-  )
-}
-
-// Presentation only: [column, row] of each box. Branching text comes from the config.
-const POSITION: Record<string, [number, number]> = {
-  1: [0, 0], 3: [0, 1], 4: [0, 2], 5: [0, 3], 6: [0, 4], 7: [0, 5], 8: [0, 6],
-  9: [1, 1], 10: [1, 2], 11: [1, 3], 12: [1, 4], POST_ROSC: [1, 6],
-}
-
-// Flowchart colour language: green steps, orange treatment, pink decision.
-const TINT: Record<config.Box['kind'], 'step' | 'treat' | 'decide'> = { start: 'step', cpr: 'step', shock: 'treat', epiAsap: 'treat', decide: 'decide', post: 'step' }
-
-export function AlgorithmChart({ current }: { current: config.BoxId | null }) {
-  return (
-    <svg viewBox="0 0 360 678" className="w-full" role="img"
-      aria-label={current === null ? 'Adult cardiac arrest algorithm' : `Algorithm, current step ${current}: ${ALGORITHM[current].prompt}`}>
-      <text x="4" y="12" fontSize="11" fill="var(--text-tertiary)">Left: shockable path · Right: non-shockable · ROSC at any check</text>
-      {Object.entries(ALGORITHM).map(([id, box]) => {
-        const [col, row] = POSITION[id]
-        const x = 3 + col * 180, y = 20 + row * 94, now = String(current) === id
-        const to = box.onRhythm
-          ? `shockable→${box.onRhythm.shockable}  else→${box.onRhythm.nonShockable}`
-          : box.next ? `then → ${box.next}` : ''
-        return (
-          <g key={id}>
-            <rect x={x} y={y} width="174" height="88" rx="8" fill={`var(--${TINT[box.kind]})`} stroke={now ? 'var(--brand-red)' : `var(--${TINT[box.kind]}-line)`} strokeWidth={now ? 5 : 1.5} />
-            <g fill="var(--text-primary)" fontSize="13" fontWeight="600">
-              <text x={x + 8} y={y + 16} fontSize="12" fill={now ? 'var(--brand-red)' : 'var(--text-primary)'}>{now ? '▶ NOW · ' : ''}{id === 'POST_ROSC' ? '' : id}</text>
-              {box.chart.map((line, i) => <text key={line} x={x + 8} y={y + 33 + i * 16}>{line}</text>)}
-              <text x={x + 8} y={y + 82} fontSize="11" fontWeight="400">{to}</text>
-            </g>
-          </g>
-        )
-      })}
-    </svg>
   )
 }
 
@@ -157,7 +124,8 @@ export function SettingsSheet({ bpm, onBpm, onClose }: { bpm: number; onBpm: (n:
       <label className="block">Metronome: <b>{bpm}/min</b>
         <input type="range" className="h-12 w-full accent-brand" min={CPR.rateMin.value} max={CPR.rateMax.value} value={bpm} onChange={e => onBpm(Number(e.target.value))} />
       </label>
-      <p className="text-sm text-ink-3">Sound follows the phone’s volume and silent settings. iPhone browsers do not vibrate.</p>
+      <PillButton className="w-full" onClick={() => { unlockAudio(); alarm(2) }}>Test sound</PillButton>
+      <p className="text-sm text-ink-3">The metronome beats only while compressions are running. Turn the media volume up; on older iPhones also switch silent mode off. iPhone browsers do not vibrate.</p>
       <h3 className="font-bold">Sources</h3>
       <ul className="space-y-1 text-sm">
         {Object.values(SOURCES).filter(s => s.url).map(s => (

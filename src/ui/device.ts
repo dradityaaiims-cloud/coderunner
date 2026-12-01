@@ -6,8 +6,11 @@ let audio: AudioContext | null = null
 /** Must be called from a tap: iOS only unlocks audio inside a user gesture. */
 export function unlockAudio() {
   try {
+    // iOS 16.4+: without this, Web Audio is silenced by the ring/silent switch.
+    const session = (navigator as { audioSession?: { type: string } }).audioSession
+    if (session) session.type = 'playback'
     audio ??= new AudioContext()
-    if (audio.state !== 'running') void audio.resume()
+    if (audio.state !== 'running') void audio.resume() // also recovers iOS "interrupted"
   } catch { /* no audio on this device */ }
 }
 
@@ -31,14 +34,14 @@ export function alarm(beeps: number) {
 
 export function useMetronome(on: boolean, bpm: number) {
   useEffect(() => {
-    if (!on || !audio) return
-    let next = audio.currentTime + 0.05
+    if (!on) return
+    let next = 0
     // Schedule slightly ahead so the beat does not drift with timer jitter.
     const id = setInterval(() => {
-      if (!audio) return
+      if (audio?.state !== 'running') return
       if (next < audio.currentTime) next = audio.currentTime
       while (next < audio.currentTime + 0.2) {
-        tone(1600, next, 0.05, 0.35)
+        tone(1600, next, 0.07, 0.9)
         next += 60 / bpm
       }
     }, 50)
