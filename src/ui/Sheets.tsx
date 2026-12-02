@@ -149,27 +149,10 @@ export function PostRoscChecklist({ log, onToggle }: { log: Ev[]; onToggle: (key
   )
 }
 
-export function SettingsSheet({ bpm, onBpm, onClose }: { bpm: number; onBpm: (n: number) => void; onClose: () => void }) {
-  const card = 'rounded-2xl bg-surface-container p-4'
-  const [about, setAbout] = useState(false)
-  if (about) return <AboutSheet onClose={() => setAbout(false)} />
+export function InstallSheet({ onClose }: { onClose: () => void }) {
   return (
-    <Sheet title="Settings and sources" onClose={onClose}>
-      <button className="flex min-h-16 w-full items-center gap-4 rounded-2xl bg-surface-container px-4 text-left" onClick={() => setAbout(true)}>
-        <Icon name="person" className="size-6 text-primary" /><span className="flex-1">About the author</span><Icon name="next" className="size-5 text-on-surface-variant" />
-      </button>
-      <p className="rounded-2xl bg-primary-container p-4 text-sm text-on-primary-container">{DISCLAIMER}</p>
-      <p className={card}>Guideline: <b>{GUIDELINE.version}</b><br />Sources retrieved: {GUIDELINE.sourcesRetrieved}<br />
-        Last clinically verified: <b>{GUIDELINE.reviewedOn ? `${GUIDELINE.reviewedOn} by ${GUIDELINE.reviewedBy}` : 'Not clinically reviewed'}</b></p>
-      <div className={`${card} space-y-3`}>
-        <label className="block">Metronome: <b>{bpm}/min</b>
-          <input type="range" className="h-12 w-full accent-primary" min={CPR.rateMin.value} max={CPR.rateMax.value} value={bpm} onChange={e => onBpm(Number(e.target.value))} />
-        </label>
-        <PillButton tone="tonal" icon="beat" className="w-full" onClick={() => { unlockAudio(); alarm(2) }}>Test sound</PillButton>
-        <p className="text-sm text-on-surface-variant">The metronome beats only while compressions are running. Turn the media volume up; on older iPhones also switch silent mode off. iPhone browsers do not vibrate.</p>
-      </div>
-      <h3 className="px-1 font-medium">Put CodeRunner on your home screen</h3>
-      <div className={`${card} space-y-4 text-sm`}>
+    <Sheet title="Put on your home screen" onClose={onClose}>
+      <div className="space-y-4 rounded-2xl bg-surface-container p-4 text-sm">
         <p>Open the app once while online. After that it opens like any other app and works without a network.</p>
         <section>
           <h4 className="font-medium">iPhone (Safari)</h4>
@@ -190,6 +173,34 @@ export function SettingsSheet({ bpm, onBpm, onClose }: { bpm: number; onBpm: (n:
           </ol>
         </section>
         <p className="text-on-surface-variant">After an update, open the app while online, then close it fully and open it again.</p>
+      </div>
+    </Sheet>
+  )
+}
+
+export function SettingsSheet({ bpm, onBpm, onClose }: { bpm: number; onBpm: (n: number) => void; onClose: () => void }) {
+  const card = 'rounded-2xl bg-surface-container p-4'
+  const [about, setAbout] = useState(false)
+  const [install, setInstall] = useState(false)
+  if (about) return <AboutSheet onClose={() => setAbout(false)} />
+  if (install) return <InstallSheet onClose={() => setInstall(false)} />
+  return (
+    <Sheet title="Settings and sources" onClose={onClose}>
+      <button className="flex min-h-16 w-full items-center gap-4 rounded-2xl bg-surface-container px-4 text-left" onClick={() => setAbout(true)}>
+        <Icon name="person" className="size-6 text-primary" /><span className="flex-1">About the author</span><Icon name="next" className="size-5 text-on-surface-variant" />
+      </button>
+      <button className="flex min-h-16 w-full items-center gap-4 rounded-2xl bg-surface-container px-4 text-left" onClick={() => setInstall(true)}>
+        <Icon name="add" className="size-6 text-primary" /><span className="flex-1">Put on your home screen</span><Icon name="next" className="size-5 text-on-surface-variant" />
+      </button>
+      <p className="rounded-2xl bg-primary-container p-4 text-sm text-on-primary-container">{DISCLAIMER}</p>
+      <p className={card}>Guideline: <b>{GUIDELINE.version}</b><br />Sources retrieved: {GUIDELINE.sourcesRetrieved}<br />
+        Last clinically verified: <b>{GUIDELINE.reviewedOn ? `${GUIDELINE.reviewedOn} by ${GUIDELINE.reviewedBy}` : 'Not clinically reviewed'}</b></p>
+      <div className={`${card} space-y-3`}>
+        <label className="block">Metronome: <b>{bpm}/min</b>
+          <input type="range" className="h-12 w-full accent-primary" min={CPR.rateMin.value} max={CPR.rateMax.value} value={bpm} onChange={e => onBpm(Number(e.target.value))} />
+        </label>
+        <PillButton tone="tonal" icon="beat" className="w-full" onClick={() => { unlockAudio(); alarm(2) }}>Test sound</PillButton>
+        <p className="text-sm text-on-surface-variant">The metronome beats only while compressions are running. Turn the media volume up; on older iPhones also switch silent mode off. iPhone browsers do not vibrate.</p>
       </div>
       <h3 className="px-1 font-medium">Sources</h3>
       <ul className={`${card} space-y-1 text-sm`}>

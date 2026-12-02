@@ -5,7 +5,8 @@ import { describe, type Details } from './engine/report'
 import { alarm, unlockAudio, useMetronome, useWakeLock } from './ui/device'
 import { AlgorithmsSheet } from './ui/Algorithms'
 import { ReportSheet } from './ui/Report'
-import { ActionsSheet, SECTIONS, type Section, PostRoscChecklist, ReversibleCauses, Sheet, SettingsSheet } from './ui/Sheets'
+import { AboutSheet } from './ui/About'
+import { ActionsSheet, InstallSheet, SECTIONS, type Section, PostRoscChecklist, ReversibleCauses, Sheet, SettingsSheet } from './ui/Sheets'
 import { Header, IconButton, NavItem, pill, PillButton } from './ui/components'
 import { Icon, type IconName } from './ui/icons'
 
@@ -66,7 +67,7 @@ const RHYTHMS: [Rhythm, string, string][] = [
   ['ROSC', 'ROSC', '♥ pulse back'],
 ]
 
-type Panel = Section | 'report' | 'algorithms' | 'causes' | 'settings'
+type Panel = Section | 'about' | 'install' | 'report' | 'algorithms' | 'causes' | 'settings'
 type Confirm = { title: string; lines: string[]; yes: string; run: () => void }
 
 export default function App() {
@@ -132,7 +133,7 @@ export default function App() {
 
   const lastEntry = log.reduce<Ev | null>((a, e) => (!a || e.id > a.id ? e : a), null)
   if (state.status === 'idle') {
-    const links: [Panel, IconName, string][] = [['algorithms', 'flow', 'Algorithms'], ['settings', 'settings', 'Settings and sources']]
+    const links: [Panel, IconName, string][] = [['algorithms', 'flow', 'Algorithms'], ['install', 'add', 'Put on your home screen'], ['about', 'person', 'About the author'], ['settings', 'settings', 'Settings and sources']]
     return (
       <div className="flex min-h-dvh flex-col">
         <Header />
@@ -156,6 +157,8 @@ export default function App() {
         </main>
         {panel === 'settings' && <SettingsSheet bpm={bpm} onBpm={setBpm} onClose={() => setPanel(null)} />}
         {panel === 'algorithms' && <AlgorithmsSheet current={null} onClose={() => setPanel(null)} />}
+        {panel === 'about' && <AboutSheet onClose={() => setPanel(null)} />}
+        {panel === 'install' && <InstallSheet onClose={() => setPanel(null)} />}
       </div>
     )
   }
