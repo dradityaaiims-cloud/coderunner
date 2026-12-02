@@ -21,6 +21,7 @@ const PATHS = {
   warning: 'M12 3 2 20h20zM12 9v5M12 17v.5',
   restart: 'M5 12a7 7 0 1 0 2-5M5 3v5h5',
   add: 'M12 5v14M5 12h14',
+  person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7',
   external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
 }
 export type IconName = keyof typeof PATHS
